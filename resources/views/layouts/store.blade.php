@@ -64,16 +64,27 @@
                     $catBySlug = $navCategories->keyBy('slug');
                     $headerItems = ($menus['header'] ?? collect())->map(function ($m) use ($catBySlug) {
                         $slug = \Illuminate\Support\Str::after(parse_url($m->url, PHP_URL_PATH) ?? '', '/category/');
-                        return (object) ['label' => $m->label, 'url' => $m->url, 'cat' => str_contains($m->url, '/category/') ? $catBySlug->get($slug) : null, 'sale' => str_contains($m->url, 'sale=1')];
+                        parse_str((string) parse_url($m->url, PHP_URL_QUERY), $qs);
+                        $group = is_string($qs['cat'] ?? null) ? collect(explode(',', $qs['cat']))->map(fn ($s) => $catBySlug->get(trim($s)))->filter()->values() : collect();
+                        return (object) ['label' => $m->label, 'url' => $m->url, 'cat' => str_contains($m->url, '/category/') ? $catBySlug->get($slug) : null, 'group' => $group, 'sale' => str_contains($m->url, 'sale=1')];
                     });
                 @endphp
                 @foreach ($headerItems as $item)
                     @php $cat = $item->cat; @endphp
                     <div class="group relative flex h-full items-center">
                         <a href="{{ $item->url }}" class="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold transition {{ $item->sale ? 'text-sale' : 'text-ink-2 hover:text-ink' }}">
-                            {{ $item->label }} @if ($cat && $cat->children->isNotEmpty())<x-icon name="chevron-down" class="size-3.5 opacity-50 transition group-hover:rotate-180"/>@endif
+                            {{ $item->label }} @if (($cat && $cat->children->isNotEmpty()) || $item->group->isNotEmpty())<x-icon name="chevron-down" class="size-3.5 opacity-50 transition group-hover:rotate-180"/>@endif
                         </a>
-                        @if ($cat && $cat->children->isNotEmpty())
+                        @if ($item->group->isNotEmpty())
+                            <div class="invisible absolute left-1/2 top-full w-60 -translate-x-1/2 translate-y-2 opacity-0 transition duration-300 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                                <ul class="space-y-1 rounded-3xl border border-line bg-white p-4 shadow-2xl shadow-ink/10">
+                                    <li><a href="{{ $item->url }}" class="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-sand">All</a></li>
+                                    @foreach ($item->group as $g)
+                                        <li><a href="{{ route('category.show', $g) }}" class="block rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink">{{ $g->name }}</a></li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @elseif ($cat && $cat->children->isNotEmpty())
                             <div class="invisible absolute left-1/2 top-full w-[440px] -translate-x-1/2 translate-y-2 opacity-0 transition duration-300 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                                 <div class="mt-0 grid grid-cols-[1fr_170px] gap-6 rounded-3xl border border-line bg-white p-6 shadow-2xl shadow-ink/10">
                                     <ul class="space-y-1">
