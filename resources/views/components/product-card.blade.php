@@ -51,7 +51,7 @@
                 <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Rx ready</span>
             @endif
         </div>
-        <h3 class="mt-1.5 line-clamp-2 font-display text-[1.08rem] leading-snug"><a href="{{ route('product.show', $product) }}" class="hover:text-[#8a6a35]">{{ $product->name }}</a></h3>
+        <h3 class="mt-1.5 line-clamp-2 font-sans text-[15px] font-semibold leading-snug tracking-normal text-ink"><a href="{{ route('product.show', $product) }}" class="hover:text-[#8a6a35]">{{ $product->name }}</a></h3>
         @if ($meta->isNotEmpty() || $swatch)
             <p class="mb-4 mt-1.5 flex items-center gap-2 text-xs text-muted">
                 @if ($swatch)<span class="size-3.5 rounded-full ring-2 ring-white shadow-[0_0_0_1px_rgba(0,0,0,.12)]" style="background: {{ $swatch }}" title="{{ ucwords($product->frame_color) }}"></span>@endif

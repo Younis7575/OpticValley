@@ -110,6 +110,17 @@
     .gwords .gw { transform: translateY(105%); transition: transform .9s cubic-bezier(.22,.8,.28,1); }
     .gwords.is-in .gw { transform: none; }
     @media (prefers-reduced-motion: reduce) { .gwords .gw { transform: none; transition: none; } }
+    /* ---- studio hero ---- */
+    .ov-in { opacity: 0; transform: translateY(18px); animation: ovIn .9s cubic-bezier(.22,.8,.28,1) forwards; animation-delay: var(--d, 0ms); }
+    @keyframes ovIn { to { opacity: 1; transform: none; } }
+    .ov-arch { background: linear-gradient(180deg, #ffffff 0%, #eef0f3 55%, #e4e6ea 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset -30px 0 60px -30px rgba(0,0,0,.12); opacity: 0; animation: ovIn 1.1s .15s forwards cubic-bezier(.22,.8,.28,1); }
+    .ov-arch-inner { background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(225,228,233,.6)); box-shadow: inset 12px 0 30px -12px rgba(0,0,0,.08); }
+    .ov-podium { background: linear-gradient(90deg, #d9dce1 0%, #ffffff 38%, #f2f3f5 62%, #cfd2d8 100%); border-radius: 0 0 50% 50% / 0 0 22% 22%; box-shadow: 0 30px 50px -30px rgba(0,0,0,.45); opacity: 0; animation: ovIn 1s .3s forwards cubic-bezier(.22,.8,.28,1); }
+    .ov-podium-top { position: absolute; left: 0; right: 0; top: 0; height: 34%; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, #ffffff 0%, #f1f2f4 60%, #dfe2e6 100%); box-shadow: inset 0 -6px 14px rgba(0,0,0,.06); }
+    .ov-float-a { opacity: 0; animation: ovIn 1s .55s forwards cubic-bezier(.22,.8,.28,1), ovFloat 6s 1.6s ease-in-out infinite; }
+    .ov-float-b { opacity: 0; animation: ovIn 1s .75s forwards cubic-bezier(.22,.8,.28,1), ovFloat 7s 1.8s ease-in-out infinite reverse; }
+    @keyframes ovFloat { 0%, 100% { translate: 0 0; rotate: -1deg; } 50% { translate: 0 -12px; rotate: 1deg; } }
+    @media (prefers-reduced-motion: reduce) { .ov-in, .ov-arch, .ov-podium, .ov-float-a, .ov-float-b { animation: none; opacity: 1; transform: none; } }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { scrollbar-width: none; }
 }

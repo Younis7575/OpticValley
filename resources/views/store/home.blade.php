@@ -22,32 +22,71 @@
 @endphp
 
 @section('content')
-    {{-- 2 · CINEMATIC 3D HERO --}}
-    <section class="relative isolate overflow-hidden bg-[#101113] text-white" data-gsap>
-        {{-- poster fallback (visible until/unless WebGL loads) --}}
-        <div class="absolute inset-0 -z-10">
-            <img src="{{ asset('images/hero/store-front-md.webp') }}" alt="" class="size-full scale-110 object-cover opacity-[.07] blur-[2px]" fetchpriority="high">
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_45%,rgba(182,154,112,.28),transparent_60%)]"></div>
-        </div>
-        <div data-hero-3d class="hero-canvas absolute inset-0 -z-10 opacity-0 transition-opacity duration-1000 [&.is-ready]:opacity-100 [&>canvas]:size-full"></div>
-        <div class="container-x relative flex min-h-[640px] items-center py-20 md:min-h-[720px] lg:min-h-[calc(100svh-110px)]">
-            <div class="max-w-xl max-lg:mt-auto max-lg:rounded-3xl max-lg:bg-[#101113]/55 max-lg:p-6 max-lg:backdrop-blur-sm">
-                <p class="eyebrow !text-[#e8d3a2]">{{ $h->eyebrow ?? 'OpticValley · Lahore' }}</p>
-                <h1 class="mt-5 text-[2.8rem] font-normal uppercase leading-[0.98] tracking-[0.02em] sm:text-6xl lg:text-[5rem]">See the world differently.</h1>
-                <p class="mt-6 font-display text-xl italic text-[#e8d3a2]/90">Where precision meets timeless design.</p>
-                <p class="mt-4 max-w-md text-sm leading-relaxed text-white/60">{{ $h->subtitle ?? 'Premium frames and precision prescription lenses — visit our Gulberg III studio or shop online with Cash on Delivery across Pakistan.' }}</p>
-                <div class="mt-9 flex flex-wrap items-center gap-3">
-                    <a href="{{ route('shop') }}" class="btn-brand px-8 py-4">Explore Collection <x-icon name="arrow-right" class="size-4"/></a>
-                    <a href="#find-your-frame" class="btn border border-white/25 px-7 py-4 text-white hover:border-[#e8d3a2] hover:text-[#e8d3a2]">Discover Your Style</a>
+    {{-- 2 · STUDIO HERO (clean, animated, real OpticValley frames) --}}
+    @php
+        $heroA = \App\Models\Product::active()->where('sku', 'BG-TR25005')->with('primaryImage')->first() ?? $featured->first();
+        $heroB = \App\Models\Product::active()->where('sku', 'BG-TR25002')->with('primaryImage')->first() ?? $featured->skip(1)->first();
+    @endphp
+    <section class="ov-hero relative isolate overflow-hidden">
+        <div class="absolute inset-0 -z-10 bg-[linear-gradient(105deg,#fbfbfc_0%,#f4f5f7_48%,#e7e9ed_100%)]"></div>
+        <div class="pointer-events-none absolute -right-24 top-10 -z-10 size-[520px] rounded-full bg-[radial-gradient(circle,rgba(110,150,90,.16),transparent_65%)] blur-2xl"></div>
+        <div class="container-x grid min-h-[640px] items-center gap-10 py-14 lg:min-h-[700px] lg:grid-cols-[1.05fr_1fr] lg:py-10">
+            {{-- copy --}}
+            <div class="relative z-10">
+                <span class="ov-in inline-flex items-center gap-2 rounded-full border border-[#dcdde2] bg-white/80 px-5 py-2 text-[11px] font-bold uppercase tracking-[0.28em] text-ink shadow-sm backdrop-blur" style="--d:0ms">
+                    <span class="size-1.5 rounded-full bg-gold"></span> {{ $heroCopy->eyebrow ?? 'Exclusive collection '.date('Y') }}
+                </span>
+                <h1 class="ov-in mt-7 font-sans text-[2.9rem] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink sm:text-6xl lg:text-[4.4rem]" style="--d:120ms">See the World.<br><span class="text-ink/90">Define Your Style.</span></h1>
+                <span class="ov-in mt-7 block h-[3px] w-16 rounded-full bg-ink" style="--d:220ms"></span>
+                <p class="ov-in mt-6 max-w-lg text-lg leading-relaxed text-muted" style="--d:300ms">Premium frames and precision prescription lenses, crafted for clarity, comfort and confidence — delivered across Pakistan.</p>
+                <div class="ov-in mt-8 grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3" style="--d:420ms">
+                    @foreach ([['shield', 'Optician checked', 'Every pair verified'], ['refresh', '6-month warranty', 'On all frames'], ['truck', 'Cash on Delivery', 'Across Pakistan']] as [$ic, $t, $d])
+                        <div class="flex items-center gap-3 rounded-2xl border border-white bg-white/90 px-4 py-3.5 shadow-[0_10px_30px_-18px_rgba(21,21,21,.35)] backdrop-blur transition hover:-translate-y-0.5">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-[#f3f4f6] text-ink"><x-icon :name="$ic" class="size-5"/></span>
+                            <span class="leading-tight"><span class="block text-sm font-bold text-ink">{{ $t }}</span><span class="text-xs text-muted">{{ $d }}</span></span>
+                        </div>
+                    @endforeach
                 </div>
-                <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-white/60">
-                    <li class="flex items-center gap-2"><x-icon name="truck" class="size-4"/> Free delivery over {{ money(setting('free_shipping_threshold', 5000)) }}</li>
-                    <li class="flex items-center gap-2"><x-icon name="tag" class="size-4"/> Cash on Delivery</li>
-                    <li class="flex items-center gap-2"><x-icon name="refresh" class="size-4"/> 7-day returns</li>
-                </ul>
+                <div class="ov-in mt-9 flex flex-wrap items-center gap-3" style="--d:540ms">
+                    <a href="{{ route('shop') }}" class="group inline-flex items-center gap-3 rounded-full bg-ink px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_18px_36px_-16px_rgba(21,21,21,.7)] transition hover:-translate-y-0.5 hover:bg-[#2a2a2a]">Shop the collection <x-icon name="arrow-right" class="size-4 transition group-hover:translate-x-1"/></a>
+                    @if (\App\Models\Product::active()->where('tryon_enabled', true)->exists())
+                        <button type="button" onclick="window.dispatchEvent(new CustomEvent('tryon:open'))" class="inline-flex items-center gap-3 rounded-full border border-[#dcdde2] bg-white px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-ink transition hover:-translate-y-0.5 hover:border-ink">Try on virtually <x-icon name="eye" class="size-4"/></button>
+                    @else
+                        <a href="{{ route('shop', ['rx' => 1]) }}" class="inline-flex items-center gap-3 rounded-full border border-[#dcdde2] bg-white px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-ink transition hover:border-ink">Prescription glasses</a>
+                    @endif
+                </div>
+            </div>
+
+            {{-- studio stage --}}
+            <div class="ov-stage relative mx-auto aspect-[1/0.92] w-full max-w-[640px]" aria-hidden="true">
+                <div class="ov-arch absolute left-[12%] right-[2%] top-[2%] bottom-[22%] rounded-t-full"></div>
+                <div class="ov-arch-inner absolute left-[20%] right-[10%] top-[10%] bottom-[22%] rounded-t-full"></div>
+                {{-- dark marble base --}}
+                <div class="absolute bottom-[2%] left-[4%] right-[-6%] h-[18%] rounded-[50%] bg-[radial-gradient(ellipse_at_40%_30%,#4a4c50,#1b1c1f_70%)] shadow-[0_30px_60px_-20px_rgba(0,0,0,.5)]"></div>
+                {{-- low podium --}}
+                <div class="ov-podium absolute bottom-[9%] left-[8%] right-[4%] h-[22%]"><span class="ov-podium-top"></span></div>
+                {{-- tall podium --}}
+                <div class="ov-podium absolute bottom-[24%] left-[36%] right-[6%] h-[26%]"><span class="ov-podium-top"></span></div>
+                @if ($heroB)
+                    <div class="ov-float-b absolute bottom-[45%] left-[34%] w-[62%]">
+                        <span class="absolute inset-x-[12%] -bottom-[6%] h-[14%] rounded-[50%] bg-black/25 blur-xl"></span>
+                        <img src="{{ $heroB->image_url }}" alt="" class="relative w-full mix-blend-multiply" fetchpriority="high">
+                    </div>
+                @endif
+                @if ($heroA)
+                    <div class="ov-float-a absolute bottom-[22%] left-[2%] w-[70%]">
+                        <span class="absolute inset-x-[10%] -bottom-[5%] h-[14%] rounded-[50%] bg-black/30 blur-xl"></span>
+                        <img src="{{ $heroA->image_url }}" alt="" class="relative w-full mix-blend-multiply" fetchpriority="high">
+                    </div>
+                @endif
+                @if ($heroA)
+                    <a href="{{ route('product.show', $heroA) }}" class="ov-in absolute bottom-[4%] right-[0%] flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 text-left shadow-[0_18px_40px_-20px_rgba(0,0,0,.45)] backdrop-blur transition hover:-translate-y-1" style="--d:800ms" aria-hidden="false">
+                        <span class="leading-tight"><span class="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#8a6a35]">{{ $heroA->brand?->name }}</span><span class="block max-w-[180px] truncate text-sm font-semibold text-ink">{{ $heroA->name }}</span></span>
+                        <span class="rounded-full bg-ink px-3 py-1.5 text-xs font-bold text-white">{{ money($heroA->final_price) }}</span>
+                    </a>
+                @endif
             </div>
         </div>
-        <p class="absolute bottom-4 right-5 text-[10px] uppercase tracking-[0.2em] text-white/30">Representative 3D render</p>
     </section>
 
     {{-- 3 · SHOP BY COLLECTION --}}
@@ -73,27 +112,32 @@
         </section>
     @endif
 
-    {{-- 4 · TRENDING / BEST SELLERS --}}
-    @if ($featured->isNotEmpty())
-        <section class="py-20 md:py-24" x-data="{ tab: 'best' }">
-            <div class="container-x">
-                <div class="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                    <div><p class="eyebrow mb-2">Trending now</p><h2 class="text-4xl md:text-[3rem]" data-gsap="words">Most-loved frames.</h2></div>
-                    <div class="flex gap-1 rounded-full border border-[#ecebe7] bg-white p-1 text-sm font-semibold shadow-[0_12px_30px_-22px_rgba(0,0,0,.35)]" role="tablist">
-                        @foreach (['best' => 'Best Sellers', 'new' => 'New Arrivals', 'featured' => 'Featured'] as $key => $label)
-                            <button role="tab" :aria-selected="tab === '{{ $key }}'" @click="tab = '{{ $key }}'" class="rounded-full px-5 py-2.5 transition" :class="tab === '{{ $key }}' ? 'bg-[#151515] text-white' : 'text-muted hover:text-ink'">{{ $label }}</button>
-                        @endforeach
+    {{-- 4 · PRODUCT RAILS (more products, clean grids) --}}
+    @foreach ([
+        ['Best Sellers', 'Our most-loved frames, chosen by customers across Pakistan.', $bestSellers, route('shop', ['sort' => 'popular'])],
+        ['New Arrivals', 'Fresh styles just landed at OpticValley.', $newArrivals, route('shop', ['sort' => 'newest'])],
+        ["Men's Eyeglasses", 'Lightweight frames with flexible hinges — ready for your prescription.', $men, route('shop', ['gender' => ['men']])],
+        ['Kids Collection', 'Soft, flexible and tough frames made for active kids.', $kids, route('category.show', 'kids-eyeglasses')],
+    ] as $ri => [$rTitle, $rSub, $rList, $rLink])
+        @if ($rList->isNotEmpty())
+            <section class="{{ $ri % 2 ? 'bg-[#f7f8fa]' : 'bg-white' }} py-16 md:py-20">
+                <div class="container-x">
+                    <div class="mb-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                        <div>
+                            <h2 class="font-sans text-3xl font-extrabold tracking-[-0.02em] text-ink md:text-[2.4rem]">{{ $rTitle }}</h2>
+                            <p class="mt-2 text-sm text-muted md:text-base">{{ $rSub }}</p>
+                        </div>
+                        <a href="{{ $rLink }}" class="group inline-flex shrink-0 items-center gap-2 text-sm font-bold text-ink">View collection <x-icon name="arrow-right" class="size-4 transition group-hover:translate-x-1"/></a>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4" data-gsap="stagger">
+                        @foreach ($rList->unique('id')->take(8) as $p)<x-product-card :product="$p" :wishlisted="in_array($p->id, $wishlistIds)"/>@endforeach
                     </div>
                 </div>
-                @foreach (['best' => $bestSellers, 'new' => $newArrivals, 'featured' => $featured] as $key => $list)
-                    <div x-show="tab === '{{ $key }}'" @if ($key !== 'best') x-cloak @endif x-transition.opacity.duration.400ms class="grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4" role="tabpanel">
-                        @foreach ($list->unique('id') as $p)<x-product-card :product="$p" :wishlisted="in_array($p->id, $wishlistIds)"/>@endforeach
-                    </div>
-                @endforeach
-                <div class="mt-12 text-center"><a href="{{ route('shop') }}" class="btn-primary px-8 py-4">Shop all frames <x-icon name="arrow-right" class="size-4"/></a></div>
-            </div>
-        </section>
-    @endif
+            </section>
+        @endif
+    @endforeach
+
+    <div class="bg-white pb-6 text-center"><a href="{{ route('shop') }}" class="inline-flex items-center gap-3 rounded-full bg-ink px-9 py-4 text-xs font-bold uppercase tracking-[0.2em] text-white transition hover:-translate-y-0.5">Browse all {{ $stats['products'] }} frames <x-icon name="arrow-right" class="size-4"/></a></div>
 
     {{-- 5 · OPTICAL LENS EXPERIENCE --}}
     <section class="relative overflow-hidden bg-[#101113] text-white">

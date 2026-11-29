@@ -18,15 +18,15 @@ class OpticValley2Test extends TestCase
         $this->seedStore();
     }
 
-    public function test_homepage_has_signature_sections_and_lazy_3d_hooks(): void
+    public function test_homepage_has_studio_hero_product_rails_and_lens_section(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('See the world differently.')
-            ->assertSee('data-hero-3d', false)
+            ->assertSee('Define Your Style.')
+            ->assertSee('Shop the collection')
+            ->assertSee('Best Sellers')
             ->assertSee('data-lens-3d', false)
             ->assertSee('Beyond ordinary vision.')
-            ->assertSee('Find your perfect frame')
-            ->assertSee('Representative 3D render');
+            ->assertSee('Find your perfect frame');
     }
 
     public function test_search_suggestions_and_quick_view(): void
