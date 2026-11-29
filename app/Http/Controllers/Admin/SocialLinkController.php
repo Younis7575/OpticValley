@@ -25,7 +25,7 @@ class SocialLinkController extends Controller
         $l = SocialLink::create($this->validated($request));
         ActivityLog::record('social.create', $l, "Added social link {$l->name}");
 
-        return redirect()->route('admin.social-links.index')->with('success', 'Social link added.');
+        return redirect()->route('admin.settings.edit', 'seo')->with('success', 'Social link added.');
     }
 
     public function edit(SocialLink $socialLink)
@@ -38,7 +38,7 @@ class SocialLinkController extends Controller
         $socialLink->update($this->validated($request, $socialLink));
         ActivityLog::record('social.update', $socialLink, "Updated social link {$socialLink->name}");
 
-        return redirect()->route('admin.social-links.index')->with('success', 'Social link saved.');
+        return redirect()->route('admin.settings.edit', 'seo')->with('success', 'Social link saved.');
     }
 
     public function destroy(SocialLink $socialLink)

@@ -224,7 +224,7 @@ class AdminPanelTest extends TestCase
         $this->post('/admin/social-links', [
             'name' => 'WhatsApp Channel', 'url' => 'https://whatsapp.com/channel/opticvalley', 'sort_order' => 1, 'is_active' => 1,
             'logo' => UploadedFile::fake()->image('wa.png', 64, 64),
-        ])->assertRedirect('/admin/social-links');
+        ])->assertRedirect('/admin/settings/seo');
         $this->post('/admin/social-links', ['name' => 'Hidden', 'url' => 'https://example.com/hidden'])->assertRedirect();
 
         $link = SocialLink::where('name', 'WhatsApp Channel')->firstOrFail();
