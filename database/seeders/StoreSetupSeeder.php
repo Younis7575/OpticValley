@@ -37,7 +37,7 @@ class StoreSetupSeeder extends Seeder
             'social_facebook' => 'https://facebook.com/',
             'social_tiktok' => '',
             'social_youtube' => '',
-            'meta_title' => 'OpticValley — Eyeglasses & Sunglasses Online in Pakistan',
+            'meta_title' => 'OpticValley — EyeCare & EyeWear Online in Pakistan',
             'meta_description' => 'Shop prescription eyeglasses, sunglasses, blue-light and computer glasses at OpticValley. Premium frames, precision lenses, cash on delivery across Pakistan.',
             'footer_about' => 'OpticValley is a Lahore eyewear house bringing premium frames and precision lenses to every doorstep in Pakistan.',
             'announcement' => 'Free delivery on orders over Rs. 5,000 · Cash on Delivery nationwide',
