@@ -234,4 +234,19 @@ class AdminPanelTest extends TestCase
         $this->delete("/admin/social-links/{$link->id}")->assertRedirect();
         $this->assertDatabaseMissing('social_links', ['id' => $link->id]);
     }
+
+    public function test_brand_can_be_linked_to_categories_for_the_shop_filter(): void
+    {
+        $this->actingAs($this->admin());
+        $sun = \App\Models\Category::create(['name' => 'Sun Test', 'slug' => 'sun-test', 'is_active' => true]);
+        \App\Models\Category::create(['name' => 'Eye Test', 'slug' => 'eye-test', 'is_active' => true]);
+        $this->get('/admin/brands/create')->assertOk()->assertSee('Show in filter for categories');
+        $this->post('/admin/brands', ['name' => 'Linked Brand', 'is_active' => 1, 'categories' => [$sun->id]])->assertRedirect();
+        $brand = \App\Models\Brand::where('name', 'Linked Brand')->firstOrFail();
+        $this->assertEquals([$sun->id], $brand->categories->pluck('id')->all());
+        $this->get(route('admin.brands.edit', $brand))->assertOk();
+
+        $this->get('/category/sun-test')->assertOk()->assertSee('Linked Brand');
+        $this->get('/category/eye-test')->assertOk()->assertDontSee('Linked Brand');
+    }
 }

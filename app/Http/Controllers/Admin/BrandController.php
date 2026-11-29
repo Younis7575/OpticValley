@@ -21,12 +21,13 @@ class BrandController extends Controller
 
     public function create()
     {
-        return view('admin.brands.form', ['brand' => new Brand(['is_active' => true])]);
+        return view('admin.brands.form', ['brand' => new Brand(['is_active' => true]), 'categoryTree' => $this->categoryTree()]);
     }
 
     public function store(Request $request)
     {
         $b = Brand::create($this->validated($request));
+        $b->categories()->sync($request->validate(['categories' => 'nullable|array', 'categories.*' => 'integer|exists:categories,id'])['categories'] ?? []);
         ActivityLog::record('brand.create', $b, "Created brand {$b->name}");
 
         return redirect()->route('admin.brands.index')->with('success', 'Brand created.');
@@ -34,12 +35,13 @@ class BrandController extends Controller
 
     public function edit(Brand $brand)
     {
-        return view('admin.brands.form', compact('brand'));
+        return view('admin.brands.form', ['brand' => $brand->load('categories'), 'categoryTree' => $this->categoryTree()]);
     }
 
     public function update(Request $request, Brand $brand)
     {
         $brand->update($this->validated($request, $brand));
+        $brand->categories()->sync($request->validate(['categories' => 'nullable|array', 'categories.*' => 'integer|exists:categories,id'])['categories'] ?? []);
         ActivityLog::record('brand.update', $brand, "Updated brand {$brand->name}");
 
         return redirect()->route('admin.brands.index')->with('success', 'Brand saved.');
@@ -52,6 +54,11 @@ class BrandController extends Controller
         $brand->delete();
 
         return back()->with('success', 'Brand deleted.');
+    }
+
+    private function categoryTree()
+    {
+        return \App\Models\Category::whereNull('parent_id')->with(['children' => fn ($q) => $q->orderBy('sort_order')->orderBy('name')])->orderBy('sort_order')->orderBy('name')->get();
     }
 
     private function validated(Request $request, ?Brand $brand = null): array

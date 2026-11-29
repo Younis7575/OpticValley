@@ -47,8 +47,10 @@ class ShopController extends Controller
             $scope->where('brand_id', $brand->id);
         }
         // Merged menus: /shop?cat=eyeglasses,sunglasses shows several categories (and their subcategories) together.
+        $context = $category ? collect([$category]) : collect();
         if (! $category && is_string($request->input('cat')) && $request->input('cat') !== '') {
             $cats = Category::where('is_active', true)->whereIn('slug', array_slice(explode(',', $request->input('cat')), 0, 10))->get();
+            $context = $cats;
             if ($cats->isNotEmpty()) {
                 $ids = $cats->flatMap->descendantIds()->unique()->all();
                 $scope->where(fn ($w) => $w->whereIn('category_id', $ids)
@@ -59,7 +61,7 @@ class ShopController extends Controller
         // Facet values come from the current scope so filters never lead to empty pages.
         $facetBase = clone $scope;
         $facets = [
-            'brands' => Brand::active()->whereIn('id', (clone $facetBase)->select('brand_id'))->orderBy('name')->get(),
+            'brands' => $this->brandFacet($context, $facetBase),
             'shapes' => (clone $facetBase)->whereNotNull('frame_shape')->distinct()->orderBy('frame_shape')->pluck('frame_shape'),
             'types' => (clone $facetBase)->whereNotNull('frame_type')->distinct()->orderBy('frame_type')->pluck('frame_type'),
             'materials' => (clone $facetBase)->whereNotNull('frame_material')->distinct()->orderBy('frame_material')->pluck('frame_material'),
@@ -174,5 +176,41 @@ class ShopController extends Controller
         $product->reviews()->create($data + ['user_id' => $request->user()?->id, 'is_approved' => false]);
 
         return back()->with('success', 'Thank you! Your review will appear once approved.');
+    }
+
+    /**
+     * Brands for the filter: brands with products here, plus brands an admin linked to this category.
+     * A brand linked to specific categories only appears in those categories (and their sub/parent categories).
+     */
+    private function brandFacet($context, $facetBase)
+    {
+        $brands = Brand::active()->with('categories:id')->where(function ($w) use ($context, $facetBase) {
+            $w->whereIn('id', (clone $facetBase)->select('brand_id'));
+            if ($context->isNotEmpty()) {
+                $w->orWhereHas('categories', fn ($c) => $c->whereIn('categories.id', $this->relatedCategoryIds($context)));
+            }
+        })->orderBy('name')->get();
+
+        if ($context->isEmpty()) {
+            return $brands;
+        }
+        $related = $this->relatedCategoryIds($context);
+
+        return $brands->filter(fn ($b) => $b->categories->isEmpty() || $b->categories->pluck('id')->intersect($related)->isNotEmpty())->values();
+    }
+
+    private function relatedCategoryIds($context): array
+    {
+        return once(function () use ($context) {
+            $ids = [];
+            foreach ($context as $c) {
+                $ids = array_merge($ids, $c->descendantIds());
+                for ($p = $c->parent_id; $p; $p = Category::whereKey($p)->value('parent_id')) {
+                    $ids[] = $p;
+                }
+            }
+
+            return array_values(array_unique($ids));
+        });
     }
 }

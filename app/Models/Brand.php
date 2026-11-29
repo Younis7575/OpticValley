@@ -18,6 +18,12 @@ class Brand extends Model
         return $this->hasMany(Product::class);
     }
 
+    /** Categories whose shop filter should list this brand (optional). */
+    public function categories(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'brand_category');
+    }
+
     public function scopeActive(Builder $q): Builder
     {
         return $q->where('is_active', true);
