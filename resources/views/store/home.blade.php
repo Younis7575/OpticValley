@@ -24,8 +24,10 @@
 @section('content')
     {{-- 2 · STUDIO HERO (clean, animated, real OpticValley frames) --}}
     @php
-        $heroA = \App\Models\Product::active()->where('sku', 'BG-TR25005')->with('primaryImage')->first() ?? $featured->first();
-        $heroB = \App\Models\Product::active()->where('sku', 'BG-TR25002')->with('primaryImage')->first() ?? $featured->skip(1)->first();
+        $pick = fn ($sku) => $sku ? \App\Models\Product::active()->where('sku', $sku)->with('primaryImage')->first() : null;
+        $heroPool = $featured->merge($bestSellers)->unique('id')->values();
+        $heroA = $pick(setting('hero_product_1')) ?? $heroPool->first();
+        $heroB = $pick(setting('hero_product_2')) ?? $heroPool->first(fn ($p) => $p->id !== $heroA?->id);
     @endphp
     <section class="ov-hero relative isolate overflow-hidden">
         <div class="absolute inset-0 -z-10 bg-[linear-gradient(105deg,#fbfbfc_0%,#f4f5f7_48%,#e7e9ed_100%)]"></div>
@@ -70,13 +72,13 @@
                 @if ($heroB)
                     <div class="ov-float-b absolute bottom-[45%] left-[34%] w-[62%]">
                         <span class="absolute inset-x-[12%] -bottom-[6%] h-[14%] rounded-[50%] bg-black/25 blur-xl"></span>
-                        <img src="{{ $heroB->image_url }}" alt="" class="relative w-full mix-blend-multiply" fetchpriority="high">
+                        <img src="{{ $heroB->image_url }}" alt="" class="ov-blend relative w-full" fetchpriority="high">
                     </div>
                 @endif
                 @if ($heroA)
                     <div class="ov-float-a absolute bottom-[22%] left-[2%] w-[70%]">
                         <span class="absolute inset-x-[10%] -bottom-[5%] h-[14%] rounded-[50%] bg-black/30 blur-xl"></span>
-                        <img src="{{ $heroA->image_url }}" alt="" class="relative w-full mix-blend-multiply" fetchpriority="high">
+                        <img src="{{ $heroA->image_url }}" alt="" class="ov-blend relative w-full" fetchpriority="high">
                     </div>
                 @endif
                 @if ($heroA)

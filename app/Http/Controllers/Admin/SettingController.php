@@ -20,6 +20,8 @@ class SettingController extends Controller
             'store_address' => ['Address', 'textarea', 'nullable|string|max:300'],
             'store_hours' => ['Opening hours', 'text', 'nullable|string|max:120'],
             'announcement' => ['Announcement bar text', 'text', 'nullable|string|max:200', 'Leave empty to hide the top bar.'],
+            'hero_product_1' => ['Homepage hero — front frame', 'product', 'nullable|string|max:60', 'Shown large on the front podium. Front-view photos on a white or transparent background look best.'],
+            'hero_product_2' => ['Homepage hero — back frame', 'product', 'nullable|string|max:60', 'Shown on the tall podium behind.'],
             'footer_about' => ['Footer about text', 'textarea', 'nullable|string|max:500'],
         ]],
         'currency' => ['Currency & tax', [

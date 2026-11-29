@@ -9,7 +9,9 @@
         @csrf @method('PUT')
         <h2 class="text-lg font-bold">{{ $groups[$group][0] }}</h2>
         @foreach ($groups[$group][1] as $key => $f)
-            @if ($f[1] === 'toggle')
+            @if ($f[1] === 'product')
+                <x-admin.field :name="$key" type="select" :label="$f[0]" :value="$values[$key] ?? ''" :help="$f[3] ?? null" :options="collect(['' => '— Automatic (featured products) —'])->union(\App\Models\Product::where('is_active', true)->orderBy('name')->pluck('name', 'sku'))"/>
+            @elseif ($f[1] === 'toggle')
                 <x-admin.toggle :name="$key" :label="$f[0]" :checked="($values[$key] ?? '0') === '1'" :help="$f[3] ?? null"/>
             @else
                 <x-admin.field :name="$key" :type="$f[1]" :label="$f[0]" :value="$values[$key] ?? ''" :help="$f[3] ?? null" :rows="3" step="any"/>
