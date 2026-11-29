@@ -46,6 +46,15 @@ class ShopController extends Controller
         if ($brand) {
             $scope->where('brand_id', $brand->id);
         }
+        // Merged menus: /shop?cat=eyeglasses,sunglasses shows several categories (and their subcategories) together.
+        if (! $category && is_string($request->input('cat')) && $request->input('cat') !== '') {
+            $cats = Category::where('is_active', true)->whereIn('slug', array_slice(explode(',', $request->input('cat')), 0, 10))->get();
+            if ($cats->isNotEmpty()) {
+                $ids = $cats->flatMap->descendantIds()->unique()->all();
+                $scope->where(fn ($w) => $w->whereIn('category_id', $ids)
+                    ->orWhereHas('categories', fn ($c) => $c->whereIn('categories.id', $ids)));
+            }
+        }
 
         // Facet values come from the current scope so filters never lead to empty pages.
         $facetBase = clone $scope;

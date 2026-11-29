@@ -45,6 +45,7 @@
                   :class="filters ? 'fixed inset-0 z-50 overflow-y-auto bg-paper p-5' : 'max-lg:hidden'" class="lg:sticky lg:top-24 lg:self-start">
                 @if (request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
                 @if (request('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
+                @if (is_string(request("cat")) && request("cat") !== "")<input type="hidden" name="cat" value="{{ request("cat") }}">@endif
                 <div class="mb-4 flex items-center justify-between lg:hidden">
                     <p class="font-display text-2xl">Filters</p>
                     <button type="button" @click="filters = false" class="grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="Close filters"><x-icon name="x"/></button>
