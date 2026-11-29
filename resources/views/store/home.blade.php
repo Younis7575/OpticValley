@@ -107,7 +107,7 @@
                             <div><h3 class="text-2xl md:text-[1.7rem]">{{ $c->name }}</h3><p class="mt-1 text-xs text-muted">{{ $c->count }} {{ \Illuminate\Support\Str::plural('style', $c->count) }}</p></div>
                             <span class="grid size-10 place-items-center rounded-full border border-[#ecebe7] transition group-hover:border-[#151515] group-hover:bg-[#151515] group-hover:text-[#e8d3a2]"><x-icon name="arrow-right" class="size-4 -rotate-45 transition group-hover:rotate-0"/></span>
                         </div>
-                        @if ($c->image)<img src="{{ $c->image }}" alt="{{ $c->name }} eyewear" loading="lazy" class="relative mx-auto w-[92%] drop-shadow-[0_18px_18px_rgba(0,0,0,.12)] transition duration-700 group-hover:-translate-y-2 group-hover:scale-105">@endif
+                        @if ($c->image)<img src="{{ $c->image }}" alt="{{ $c->name }} eyewear" loading="lazy" class="ov-soft relative mx-auto w-[92%] transition duration-700 group-hover:-translate-y-2 group-hover:scale-105">@endif
                     </a>
                 @endforeach
             </div>
