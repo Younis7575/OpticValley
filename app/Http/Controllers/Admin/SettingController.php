@@ -44,10 +44,6 @@ class SettingController extends Controller
         'seo' => ['SEO & social', [
             'meta_title' => ['Default meta title', 'text', 'nullable|string|max:120'],
             'meta_description' => ['Default meta description', 'textarea', 'nullable|string|max:300'],
-            'social_instagram' => ['Instagram URL', 'url', 'nullable|url|max:255'],
-            'social_facebook' => ['Facebook URL', 'url', 'nullable|url|max:255'],
-            'social_tiktok' => ['TikTok URL', 'url', 'nullable|url|max:255'],
-            'social_youtube' => ['YouTube URL', 'url', 'nullable|url|max:255'],
             'ga4_measurement_id' => ['Google Analytics 4 Measurement ID', 'text', ['nullable', 'regex:/^G-[A-Z0-9]{4,12}$/'], 'e.g. G-XXXXXXX. Leave empty to disable analytics.'],
         ]],
         'email' => ['Email', [

@@ -18,6 +18,7 @@
         ['Marketing', [
             ['admin.coupons.index', 'Coupons', 'marketing', 'M4 8V5h16v3a3 3 0 0 0 0 6v3H4v-3a3 3 0 0 0 0-6Z'],
             ['admin.banners.index', 'Banners', 'marketing', 'M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6'],
+            ['admin.social-links.index', 'Social links', 'marketing', 'M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0ZM4 4h16v16H4z'],
             ['admin.subscribers.index', 'Subscribers', 'marketing', 'M3 5h18v14H3zM3 7l9 6 9-6'],
         ]],
         ['Content', [

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Category;
 use App\Models\MenuItem;
+use App\Models\SocialLink;
 use App\Services\Cart;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
                 ->whereNull('parent_id')->where('show_in_menu', true)->with(['children' => fn ($q) => $q->where('is_active', true)])
                 ->orderBy('sort_order')->get());
             $view->with('menus', MenuItem::where('is_active', true)->orderBy('sort_order')->get()->groupBy('location'));
+            $view->with('socialLinks', SocialLink::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get());
             $view->with('cartCount', app(Cart::class)->count());
         });
     }

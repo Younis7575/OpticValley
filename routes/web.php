@@ -123,6 +123,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('can.admin:marketing')->group(function () {
             Route::resource('coupons', Admin\CouponController::class)->except('show');
             Route::resource('banners', Admin\BannerController::class)->except('show');
+            Route::resource('social-links', Admin\SocialLinkController::class)->except('show')->parameters(['social-links' => 'socialLink']);
             Route::get('subscribers', [Admin\SubscriberController::class, 'index'])->name('subscribers.index');
             Route::delete('subscribers/{subscriber}', [Admin\SubscriberController::class, 'destroy'])->name('subscribers.destroy');
             Route::get('subscribers-export', [Admin\SubscriberController::class, 'export'])->name('subscribers.export');

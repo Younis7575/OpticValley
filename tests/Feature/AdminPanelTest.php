@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Models\SocialLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -193,16 +194,16 @@ class AdminPanelTest extends TestCase
         // main category cannot be given a parent
         $this->post('/admin/categories', ['name' => 'Sports Eyewear', 'parent_id' => 1, 'is_active' => 1])->assertSessionHasErrors('parent_id');
         $this->post('/admin/categories', ['name' => 'Sports Eyewear', 'is_active' => 1])->assertRedirect(route('admin.categories.index'));
-        $parent = \App\Models\Category::where('slug', 'sports-eyewear')->first();
+        $parent = Category::where('slug', 'sports-eyewear')->first();
         $this->assertNull($parent->parent_id);
 
         // subcategory requires a top-level parent
         $this->post('/admin/subcategories', ['name' => 'Cycling Glasses'])->assertSessionHasErrors('parent_id');
-        $child = \App\Models\Category::where('slug', 'mens-eyeglasses')->first();
+        $child = Category::where('slug', 'mens-eyeglasses')->first();
         $this->post('/admin/subcategories', ['name' => 'Deep', 'parent_id' => $child->id])->assertSessionHasErrors('parent_id');
         $this->post('/admin/subcategories', ['name' => 'Cycling Glasses', 'parent_id' => $parent->id, 'is_active' => 1, 'add_another' => 1])
             ->assertRedirect(route('admin.subcategories.create', ['parent' => $parent->id]));
-        $sub = \App\Models\Category::where('slug', 'cycling-glasses')->first();
+        $sub = Category::where('slug', 'cycling-glasses')->first();
         $this->assertEquals($parent->id, $sub->parent_id);
 
         $this->get('/admin/subcategories?parent='.$parent->id)->assertOk()->assertSee('Cycling Glasses')->assertDontSee("Men's Eyeglasses");
@@ -212,5 +213,25 @@ class AdminPanelTest extends TestCase
         $this->delete("/admin/categories/{$parent->slug}")->assertSessionHas('error');
         $this->delete("/admin/subcategories/{$sub->slug}")->assertSessionHas('success');
         $this->delete("/admin/categories/{$parent->slug}")->assertSessionHas('success');
+    }
+
+    public function test_social_links_can_be_added_and_show_in_footer(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get('/admin/social-links')->assertOk();
+        $this->get('/admin/social-links/create')->assertOk();
+        $this->post('/admin/social-links', ['name' => 'WhatsApp Channel', 'url' => 'not-a-url'])->assertSessionHasErrors('url');
+        $this->post('/admin/social-links', [
+            'name' => 'WhatsApp Channel', 'url' => 'https://whatsapp.com/channel/opticvalley', 'sort_order' => 1, 'is_active' => 1,
+            'logo' => UploadedFile::fake()->image('wa.png', 64, 64),
+        ])->assertRedirect('/admin/social-links');
+        $this->post('/admin/social-links', ['name' => 'Hidden', 'url' => 'https://example.com/hidden'])->assertRedirect();
+
+        $link = SocialLink::where('name', 'WhatsApp Channel')->firstOrFail();
+        $this->assertNotNull($link->logo);
+        $this->get('/')->assertSee('https://whatsapp.com/channel/opticvalley', false)->assertSee($link->logo_url, false)->assertDontSee('https://example.com/hidden', false);
+
+        $this->delete("/admin/social-links/{$link->id}")->assertRedirect();
+        $this->assertDatabaseMissing('social_links', ['id' => $link->id]);
     }
 }

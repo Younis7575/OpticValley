@@ -32,7 +32,7 @@
         '@context' => 'https://schema.org', '@type' => 'Organization', 'name' => $storeName, 'url' => url('/'),
         'logo' => asset('images/logo.png'), 'email' => setting('store_email'), 'telephone' => setting('store_phone'),
         'address' => ['@type' => 'PostalAddress', 'streetAddress' => setting('store_address'), 'addressCountry' => 'PK'],
-        'sameAs' => array_values(array_filter([setting('social_instagram'), setting('social_facebook'), setting('social_tiktok'), setting('social_youtube')])),
+        'sameAs' => $socialLinks->pluck('url')->values()->all(),
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     @stack('head')
     @if (setting('ga4_measurement_id'))
@@ -196,11 +196,11 @@
             <div>
                 <x-logo light full class="-ml-2"/>
                 <p class="mt-5 max-w-xs text-sm leading-relaxed">{{ setting('footer_about') }}</p>
-                <div class="mt-6 flex gap-2">
-                    @foreach (['instagram', 'facebook', 'tiktok', 'youtube'] as $s)
-                        @if (setting('social_'.$s))
-                            <a href="{{ setting('social_'.$s) }}" target="_blank" rel="noopener" class="grid size-10 place-items-center rounded-full border border-white/15 transition hover:border-[#b8914f] hover:text-gold-light" aria-label="{{ ucfirst($s) }}"><x-icon :name="$s" class="size-[18px]"/></a>
-                        @endif
+                <div class="mt-6 flex flex-wrap gap-2">
+                    @foreach ($socialLinks as $s)
+                        <a href="{{ $s->url }}" target="_blank" rel="noopener" class="grid size-10 place-items-center rounded-full border border-white/15 transition hover:border-[#b8914f] hover:text-gold-light" aria-label="{{ $s->name }}" title="{{ $s->name }}">
+                            @if ($s->logo_url)<img src="{{ $s->logo_url }}" alt="" class="size-[18px] object-contain">@elseif ($s->icon)<x-icon :name="$s->icon" class="size-[18px]"/>@else<span class="text-xs font-bold">{{ mb_strtoupper(mb_substr($s->name, 0, 1)) }}</span>@endif
+                        </a>
                     @endforeach
                 </div>
             </div>
