@@ -4,7 +4,7 @@ Each ad is rendered in two formats:
 - **16:9** (1920×1080), for YouTube, the website and Facebook feed
 - **9:16** (1080×1920), for Reels, TikTok and Shorts
 
-All ads run at 30 fps with AAC stereo audio. Only genuine OpticValley assets are used: the official logo, real Baby Grip and Marie Flower product photos, and screenshots of opticvalley.co. The try-on demo uses a line-art face, not a real person.
+All ads run at 30 fps with AAC stereo audio. Only genuine OpticValley assets are used: the official logo, the real frames from the opticvalley.co Glasses page (backgrounds removed), and screenshots of the live site. The try-on demo uses a line-art face, not a real person.
 
 | File | Length | Theme |
 |---|---|---|
@@ -56,5 +56,5 @@ Then mux the frames and audio with ffmpeg (see `build.sh`).
 
 No medical claims are made.
 
-## Voiceover note
-macOS has no Urdu voice, so the placeholder voice is "Lekha" (Hindustani), reading the Urdu lines phonetically. Before running the ads as paid commercials, record the Roman-Urdu lines above with a Pakistani Urdu voice artist. Then drop the recordings into `audio.py`; the timings and the music ducking stay the same.
+## Voiceover
+Voices: natural neural Pakistani-Urdu voices (Asad, male, for Ads 1 & 3; Uzma, female, for Ad 2), via Microsoft Edge TTS. For broadcast TV you may still prefer a recorded voice artist; drop their audio into `audio.py` and the timings and music ducking stay the same.

@@ -51,15 +51,21 @@ def tint_lenses(im):
     na = np.maximum(al * (1 - lens), lens * 0.82)
     return Image.fromarray(np.dstack([out, na * 255]).clip(0, 255).astype('uint8'), 'RGBA')
 
-TRYON = {c: tint_lenses(trim(load(f'database/seeders/assets/baby-grip-tryon/{c}.png'))) for c in ['TR25005', 'TR25004', 'TR25001', 'TR25012', 'TR25002']}
-PROD = {
-    'TR25005': ('Baby Grip TR25005', 'Black & Blue Wayfarer', trim(load('database/seeders/assets/baby-grip/TR25005.webp'))),
-    'TR25004': ('Baby Grip TR25004', 'Cherry Red Square', trim(load('database/seeders/assets/baby-grip/TR25004.webp'))),
-    '1802': ('Marie Flower 1802', 'Royal Blue Rectangle', trim(load('database/seeders/assets/marie-flower/1802.webp'))),
-    'TR25012': ('Baby Grip TR25012', 'Blush Pink Square', trim(load('database/seeders/assets/baby-grip/TR25012.webp'))),
-    '3021': ('Marie Flower 3021', 'Amber Round', trim(load('database/seeders/assets/marie-flower/3021.webp'))),
+# Real frames from opticvalley.co (Glasses page), background removed, clear lenses see-through.
+NAMES = {
+    61: ('Clear Frame', 'Crystal Rectangle'), 62: ('Blush Frame', 'Soft Pink Rectangle'), 63: ('Premium Frame', 'Double Bridge'),
+    64: ('Sunglasses', 'Navigator Gradient'), 65: ('Premium Optical', 'Amber Brow-Line'), 66: ('Sunglasses', 'Classic Aviator'),
+    67: ('Sunglasses', 'Polarized Shield'), 68: ('Sunglasses', 'Bold Wayfarer'), 69: ('Eyeglasses', 'Ruby Cat Eye'),
+    70: ('Premium Metal', 'Round Wire'), 71: ('Sunglasses', 'Black Double Bridge'), 72: ('Eyeglasses', 'Plum Rectangle'),
+    73: ('Eyeglasses', 'Double Colour'), 74: ('Eyeglasses', 'Slim Frame'), 75: ('Eyeglasses', 'Gold Bowline'),
+    76: ('Premium Frame', 'Half Rim'), 77: ('Premium Frame', 'Thick Black Square'), 78: ('Premium Frame', 'Transparent Hexagon'),
+    79: ('Eyeglasses', 'Office Style'), 90: ('Premium Frame', 'Gold Rimless'), 91: ('Premium Frame', 'Rimless Glasses'),
+    92: ('Premium Frame', 'Half Rim Classic'), 93: ('Eyeglasses', 'Gradient Square'), 94: ('Premium Frame', 'Silver Metal'),
+    95: ('Sunglasses', 'Rose Rimless'), 96: ('Sunglasses', 'Black Flat-Top'), 97: ('Sunglasses', 'Gold Rimless Gradient'),
 }
-
+_FR = lambda i: Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'frames', f'p{i}.png')).convert('RGBA')
+PROD = {str(i): (n[0], n[1], _FR(i)) for i, n in NAMES.items()}
+TRYON = {k: v[2] for k, v in PROD.items()}
 def fit(im, w, h):
     im = im.copy(); im.thumbnail((int(w), int(h)), Image.LANCZOS); return im
 
@@ -173,8 +179,8 @@ def light_beam(f, a, b, base_alpha=0.55):
     return beam[..., None]
 
 SITE_TRYON = load('marketing/ad-30s/assets/site-tryon.jpg', 'RGB')
-SITE_PRODUCT = load('marketing/ad-30s/assets/site-product.jpg', 'RGB')
-SITE_HOME = load('marketing/ad-30s/assets/site-home.jpg', 'RGB')
+SITE_PRODUCT = load('marketing/ads-urdu/assets/site-product-new.png', 'RGB')
+SITE_HOME = load('marketing/ads-urdu/assets/site-shop.png', 'RGB')
 INK = (21, 21, 21); BRONZE = (143, 106, 47)
 
 def headline(img, text, y, a, color=(255, 255, 255), size=56, fnt=None, tr=0.08):
@@ -208,7 +214,7 @@ def s_macro(f, n, p):
     img = dark_bg(f, (0, n), 0.3, 0.6)
     g = TRYON[p['frame']]
     t = ease_io(seg(f, 0, n - 15))
-    zoom = 2.6 - 1.75 * t
+    zoom = 1.9 - 1.05 * t
     gi = fit(g, W * 0.6 * zoom * (1.6 if PORTRAIT else 1), H * 2)
     pan = math.sin((1 - t) * math.pi * 0.5) * gi.width * 0.22
     paste_center(img, gi, W / 2 + pan, H * 0.46, ease(seg(f, 0, 20)))
@@ -330,7 +336,7 @@ def s_tryon(f, n, p):
         g = fit(TRYON[frames[k]], fw * 0.86, fw * 0.5)
         drop = (1 - ease(clamp(lt * 4))) * 60 * U
         paste_center(img, g, cx, cy - FACE.height * 0.055 - drop, ease(clamp(lt * 4)) * (1 - ease(clamp((lt - 0.88) * 8))))
-        name = PROD[frames[k]][0] if frames[k] in PROD else frames[k]
+        name = PROD[frames[k]][1]
         lay2 = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d2 = ImageDraw.Draw(lay2)
         d2.text((cx, cy + bh / 2 + 34 * U), name.upper(), font=font(SANS, 20 * U), fill=GOLD + (int(255 * ease(clamp(lt * 4))),), anchor='mm')
         img.alpha_composite(lay2)
@@ -407,31 +413,31 @@ T = {'hero': s_hero, 'macro': s_macro, 'grid': s_grid, 'spot': s_spot, 'site': s
 # ---------------- the three ads (seconds, type, params) ----------------
 ADS = {
     1: [  # "Style That Speaks" — the collection
-        (5, 'hero', {'frame': 'TR25005', 'text': 'YOUR STYLE. YOUR IDENTITY.'}),
-        (5, 'macro', {'frame': 'TR25004', 'text': 'CRAFTED TO STAND OUT.'}),
-        (7, 'grid', {'frames': ['1802', 'TR25005', '3021', 'TR25012'], 'text': 'A FRAME FOR EVERY FACE.'}),
-        (5, 'spot', {'frame': '3021', 'text': 'New Designs. New Colours.', 'sub': 'MEN  ·  WOMEN  ·  KIDS'}),
+        (5, 'hero', {'frame': '97', 'text': 'YOUR STYLE. YOUR IDENTITY.'}),
+        (5, 'macro', {'frame': '69', 'text': 'CRAFTED TO STAND OUT.'}),
+        (7, 'grid', {'frames': ['65', '75', '73', '71'], 'text': 'A FRAME FOR EVERY FACE.'}),
+        (5, 'spot', {'frame': '95', 'text': 'New Designs. New Colours.', 'sub': 'MEN  ·  WOMEN  ·  KIDS'}),
         (6, 'features', {'text': 'WHY OPTICVALLEY', 'items': ['Premium frames', 'Prescription lenses', 'Cash on delivery across Pakistan']}),
         (3, 'logo', {'text': 'Luxury Meets Technology.'}),
-        (4, 'cta', {'frame': 'TR25005', 'text': 'SHOP THE COLLECTION', 'button': 'SHOP NOW'}),
+        (4, 'cta', {'frame': '64', 'text': 'SHOP THE COLLECTION', 'button': 'SHOP NOW'}),
     ],
     2: [  # "Try Before You Buy" — Virtual Try-On
-        (5, 'hero', {'frame': 'TR25012', 'text': 'WHICH FRAME SUITS YOU?'}),
-        (7, 'tryon', {'frames': ['TR25005', 'TR25004', 'TR25012', 'TR25001'], 'text': 'TRY IT ON. VIRTUALLY.'}),
+        (5, 'hero', {'frame': '64', 'text': 'WHICH FRAME SUITS YOU?'}),
+        (7, 'tryon', {'frames': ['71', '69', '97', '75'], 'text': 'TRY IT ON. VIRTUALLY.'}),
         (6, 'site', {'shot': 'tryon', 'shot_p': 'tryon', 'text': 'LIVE ON YOUR PHONE CAMERA'}),
         (6, 'features', {'text': '3 SIMPLE STEPS', 'items': ['Choose a frame', 'Tap “Try On”', 'See it on your face instantly']}),
-        (5, 'grid', {'frames': ['TR25004', '1802', '3021', 'TR25005'], 'text': 'THEN ORDER WITH CONFIDENCE.'}),
+        (5, 'grid', {'frames': ['72', '78', '95', '94'], 'text': 'THEN ORDER WITH CONFIDENCE.'}),
         (3, 'logo', {'text': 'Luxury Meets Technology.'}),
-        (4, 'cta', {'frame': 'TR25012', 'text': 'TRY BEFORE YOU BUY', 'button': 'TRY ON NOW'}),
+        (4, 'cta', {'frame': '97', 'text': 'TRY BEFORE YOU BUY', 'button': 'TRY ON NOW'}),
     ],
     3: [  # "Clear Vision, Delivered" — prescription eyewear
         (5, 'chart', {'text': 'SEE EVERY DETAIL CLEARLY.'}),
-        (6, 'hero', {'frame': 'TR25001', 'text': 'YOUR PRESCRIPTION. PERFECTED.'}),
+        (6, 'hero', {'frame': '75', 'text': 'YOUR PRESCRIPTION. PERFECTED.'}),
         (6, 'site', {'shot': 'product', 'shot_p': 'product', 'text': 'FRAME + LENSES, ORDERED ONLINE'}),
         (7, 'features', {'text': 'EYECARE MADE EASY', 'items': ['Blue-light & anti-glare lenses', 'Upload your prescription', 'Cash on delivery nationwide']}),
-        (5, 'spot', {'frame': '1802', 'text': 'Delivered To Your Door.', 'sub': 'ALL OVER PAKISTAN'}),
+        (5, 'spot', {'frame': '65', 'text': 'Delivered To Your Door.', 'sub': 'ALL OVER PAKISTAN'}),
         (3, 'logo', {'text': 'EyeCare & EyeWear'}),
-        (4, 'cta', {'frame': '1802', 'text': 'ORDER YOUR GLASSES TODAY', 'button': 'ORDER NOW'}),
+        (4, 'cta', {'frame': '72', 'text': 'ORDER YOUR GLASSES TODAY', 'button': 'ORDER NOW'}),
     ],
 }
 SCENES = []; _t = 0

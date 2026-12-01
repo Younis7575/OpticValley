@@ -7,30 +7,33 @@ SR = 48000
 # scene start times (s) and total length — must match render.py
 CUTS = {1: [0, 5, 10, 17, 22, 28, 31], 2: [0, 5, 12, 18, 24, 29, 32], 3: [0, 5, 11, 17, 24, 29, 32]}[AD]
 DUR = {1: 35.0, 2: 36.0, 3: 36.0}[AD]
-# Urdu lines, written in Devanagari so the system voice pronounces them (Roman Urdu in STORYBOARD.md)
+# Urdu voiceover lines (Roman Urdu versions are in STORYBOARD.md)
 VO = {
-    1: [(0.6, 'आपका अंदाज़, आपकी पहचान।'),
-        (5.5, 'हर फ़्रेम, नफ़ासत और मज़बूती के साथ।'),
-        (10.6, 'मर्द, ख़वातीन और बच्चों के लिए, हर चेहरे के लिए बेहतरीन फ़्रेम।'),
-        (17.5, 'नए डिज़ाइन, नए रंग।'),
-        (22.4, 'प्रीमियम फ़्रेम, प्रिस्क्रिप्शन लेंस, और कैश ऑन डिलीवरी, पूरे पाकिस्तान में।'),
-        (28.3, 'ऑप्टिक वैली।'),
-        (31.3, 'आज ही ऑप्टिक वैली डॉट को पर अपना फ़्रेम चुनिए।')],
-    2: [(0.6, 'कौन सा फ़्रेम आप पर जचेगा? अब सोचिए मत।'),
-        (5.6, 'ऑप्टिक वैली के वर्चुअल ट्राई ऑन से, हर फ़्रेम अपने चेहरे पर आज़माइए।'),
-        (12.4, 'बस अपने फ़ोन का कैमरा खोलिए, बिल्कुल लाइव।'),
-        (18.4, 'फ़्रेम चुनिए, ट्राई ऑन दबाइए, और फ़ौरन देखिए।'),
-        (24.4, 'पसंद आए, तो इत्मीनान से ऑर्डर कीजिए।'),
-        (29.3, 'ऑप्टिक वैली।'),
-        (32.3, 'अभी ट्राई कीजिए, ऑप्टिक वैली डॉट को पर।')],
-    3: [(0.5, 'हर तफ़सील, बिल्कुल साफ़।'),
-        (5.5, 'आपका नुस्ख़ा, बेहतरीन लेंस, और पसंदीदा फ़्रेम, सब एक जगह।'),
-        (11.4, 'ऑनलाइन फ़्रेम चुनिए, लेंस सेलेक्ट कीजिए, और प्रिस्क्रिप्शन अपलोड कीजिए।'),
-        (17.4, 'ब्लू लाइट और एंटी ग्लेयर लेंस, और कैश ऑन डिलीवरी, पूरे पाकिस्तान में।'),
-        (24.4, 'आपका चश्मा, सीधा आपके घर।'),
-        (29.3, 'ऑप्टिक वैली। आई केयर और आई वियर।'),
-        (32.3, 'आज ही ऑर्डर कीजिए।')],
+    1: [(0.6, 'آپ کا انداز، آپ کی پہچان۔'),
+        (5.5, 'ہر فریم، نفاست اور مضبوطی کے ساتھ۔'),
+        (10.6, 'مردوں، خواتین اور بچوں کے لیے، ہر چہرے کے لیے بہترین فریم۔'),
+        (17.5, 'نئے ڈیزائن، نئے رنگ۔'),
+        (22.4, 'پریمیم فریم، پریسکرپشن لینز، اور کیش آن ڈیلیوری، پورے پاکستان میں۔'),
+        (28.3, 'آپٹک ویلی۔'),
+        (31.3, 'آج ہی آپٹک ویلی ڈاٹ کو پر اپنا فریم چُنیں۔')],
+    2: [(0.6, 'کون سا فریم آپ پر جچے گا؟ اب سوچیے مت۔'),
+        (5.6, 'آپٹک ویلی کے ورچوئل ٹرائی آن سے، ہر فریم اپنے چہرے پر آزمائیں۔'),
+        (12.4, 'بس اپنے فون کا کیمرہ کھولیں، بالکل لائیو۔'),
+        (18.4, 'فریم چُنیں، ٹرائی آن دبائیں، اور فوراً دیکھیں۔'),
+        (24.4, 'پسند آئے، تو اطمینان سے آرڈر کریں۔'),
+        (29.3, 'آپٹک ویلی۔'),
+        (32.3, 'ابھی ٹرائی کریں، آپٹک ویلی ڈاٹ کو پر۔')],
+    3: [(0.5, 'ہر تفصیل، بالکل صاف۔'),
+        (5.5, 'آپ کا نسخہ، بہترین لینز، اور پسندیدہ فریم، سب ایک جگہ۔'),
+        (11.4, 'آن لائن فریم چُنیں، لینز منتخب کریں، اور پریسکرپشن اپلوڈ کریں۔'),
+        (17.4, 'بلیو لائٹ اور اینٹی گلیئر لینز، اور کیش آن ڈیلیوری، پورے پاکستان میں۔'),
+        (24.4, 'آپ کا چشمہ، سیدھا آپ کے گھر۔'),
+        (28.9, 'آپٹک ویلی۔ آئی کیئر اور آئی ویئر۔'),
+        (32.6, 'آج ہی آرڈر کریں۔')],
 }[AD]
+# Natural neural Pakistani-Urdu voices (Microsoft Edge TTS): male for ads 1 & 3, female for ad 2.
+VOICE = {1: 'ur-PK-AsadNeural', 2: 'ur-PK-UzmaNeural', 3: 'ur-PK-AsadNeural'}[AD]
+TTS = os.environ.get('EDGE_TTS', 'edge-tts')
 
 N = int(SR * DUR); t = np.arange(N) / SR
 rng = np.random.default_rng(AD)
@@ -85,25 +88,33 @@ for st in [c - 0.25 for c in CUTS[1:]]:
     w = rng.standard_normal(L) * np.sin(np.pi * tt / 0.6) ** 2
     mix[s:s + L] += lp(w, 2500)[:max(0, N - s)] * 0.22
 
-# ---- Urdu voiceover (macOS "Lekha"), auto-fitted so no line overruns the next ----
+# ---- Urdu voiceover, auto-fitted so no line overruns the next ----
 vo = np.zeros(N)
 starts = [s for s, _ in VO] + [DUR - 0.3]
 for i, (st, line) in enumerate(VO):
-    aiff = os.path.join(OUT, f'_vo{AD}_{i}.aiff'); raw = aiff[:-5] + '.raw'
-    subprocess.run(['say', '-v', 'Lekha', '-r', '158', '-o', aiff, line], check=True)
+    import hashlib, time
+    os.makedirs(os.path.join(OUT, 'vo_cache'), exist_ok=True)
+    mp3 = os.path.join(OUT, 'vo_cache', hashlib.sha1(f'{VOICE}|{line}'.encode()).hexdigest()[:16] + '.mp3'); raw = os.path.join(OUT, f'_vo{AD}_{i}.raw')
+    for attempt in range(10):  # the service rate-limits; retry with back-off, cache results
+        if os.path.exists(mp3) and os.path.getsize(mp3) > 1000: break
+        if subprocess.run([TTS, '--voice', VOICE, '--rate=-4%', '--text', line, '--write-media', mp3], capture_output=True).returncode != 0:
+            time.sleep(5 + attempt * 6)
+    else:
+        raise SystemExit(f'TTS failed for line {i}')
     room = starts[i + 1] - st - 0.25
-    dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', aiff], capture_output=True, text=True).stdout)
-    tempo = min(1.3, max(1.0, dur / room))
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', aiff, '-af', f'atempo={tempo:.3f}', '-f', 's16le', '-ac', '1', '-ar', str(SR), raw], check=True)
+    dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3], capture_output=True, text=True).stdout)
+    tempo = min(1.25, max(1.0, dur / room))
+    # trim TTS leading/trailing silence, fit timing
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', mp3, '-af', f'silenceremove=start_periods=1:start_threshold=-45dB,atempo={tempo:.3f}', '-f', 's16le', '-ac', '1', '-ar', str(SR), raw], check=True)
     v = np.frombuffer(open(raw, 'rb').read(), dtype=np.int16).astype(float) / 32768
-    print(f'line {i}: {dur:.2f}s room {room:.2f}s tempo {tempo:.2f}' + ('  !! still long' if dur / tempo > room + 0.1 else ''))
-    s = int(st * SR); vo[s:s + len(v)] += v[:max(0, N - s)] * 0.9
-    os.remove(raw); os.remove(aiff)
+    print(f'line {i}: {dur:.2f}s room {room:.2f}s tempo {tempo:.2f}' + ('  !! long' if dur / tempo > room + 0.3 else ''))
+    s = int(st * SR); vo[s:s + len(v)] += v[:max(0, N - s)] * 0.95
+    os.remove(raw)
 
 vo = vo - lp(vo, 120); vo = vo + 0.25 * (vo - lp(vo, 3500))
 ir_len = int(0.9 * SR); ir = rng.standard_normal(ir_len) * np.exp(-np.arange(ir_len) / SR * 6.5); ir[0] = 0
 wet = np.fft.irfft(np.fft.rfft(vo, 2 * N) * np.fft.rfft(ir, 2 * N), 2 * N)[:N]
-vo = vo + wet / np.abs(wet).max() * np.abs(vo).max() * 0.1
+vo = vo + wet / np.abs(wet).max() * np.abs(vo).max() * 0.05
 venv = np.convolve(np.abs(vo), np.ones(4800) / 4800, mode='same')
 final = mix * (1 - 0.5 * np.clip(venv * 12, 0, 1)) + vo
 final[-int(0.8 * SR):] *= np.linspace(1, 0, int(0.8 * SR))
