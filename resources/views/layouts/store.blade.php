@@ -103,6 +103,24 @@
                         @endif
                     </div>
                 @endforeach
+                @if ($menuShops->isNotEmpty())
+                    <div class="group relative flex h-full items-center">
+                        <a href="{{ route('shop', ['shop' => 'all']) }}" class="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold text-ink-2 transition hover:text-ink">
+                            Shops <x-icon name="chevron-down" class="size-3.5 opacity-50 transition group-hover:rotate-180"/>
+                        </a>
+                        <div class="invisible absolute left-1/2 top-full w-64 -translate-x-1/2 translate-y-2 opacity-0 transition duration-300 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                            <ul class="max-h-[70vh] space-y-1 overflow-y-auto rounded-3xl border border-line bg-white p-4 shadow-2xl shadow-ink/10">
+                                <li><a href="{{ route('shop', ['shop' => 'all']) }}" class="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-sand">All shops</a></li>
+                                @foreach ($menuShops as $s)
+                                    <li><a href="{{ route('shop', ['shop' => $s->slug]) }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink">
+                                        @if ($s->logo)<img src="{{ \App\Support\Media::url($s->logo) }}" alt="" class="size-7 rounded-full object-cover ring-1 ring-line">@else<span class="grid size-7 place-items-center rounded-full bg-sand text-xs font-bold">{{ mb_substr($s->name, 0, 1) }}</span>@endif
+                                        <span class="flex-1">{{ $s->name }}@if ($s->city)<span class="block text-[11px] text-muted">{{ $s->city }}</span>@endif</span>
+                                    </a></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
 
             </nav>
 
@@ -164,6 +182,17 @@
                         @endif
                     </div>
                 @endforeach
+                @if ($menuShops->isNotEmpty())
+                    <div x-data="{ open: false }" class="border-b border-line/70">
+                        <div class="flex items-center">
+                            <a href="{{ route('shop', ['shop' => 'all']) }}" class="flex-1 px-3 py-3.5 font-semibold">Shops</a>
+                            <button @click="open = !open" class="grid size-10 place-items-center" aria-label="Expand"><x-icon name="chevron-down" class="size-4 transition" ::class="open && 'rotate-180'"/></button>
+                        </div>
+                        <div x-show="open" x-collapse class="pb-2 pl-3">
+                            @foreach ($menuShops as $s)<a href="{{ route('shop', ['shop' => $s->slug]) }}" class="block px-3 py-2 text-sm text-ink-2">{{ $s->name }}</a>@endforeach
+                        </div>
+                    </div>
+                @endif
                 <a href="{{ route('shop', ['sale' => 1]) }}" class="block border-b border-line/70 px-3 py-3.5 font-semibold text-sale">Sale</a>
                 <a href="{{ route('blog.index') }}" class="block px-3 py-3.5 font-semibold">Journal</a>
             </nav>

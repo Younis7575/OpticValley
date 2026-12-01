@@ -30,6 +30,7 @@
         <section class="a-card space-y-4 p-5">
             <x-admin.toggle name="is_active" label="Active" :checked="$shop->is_active" help="Turning off blocks their login and hides their products."/>
             <x-admin.toggle name="auto_approve" label="Auto-approve products" :checked="$shop->auto_approve" help="Off = you review each new product before it goes live."/>
+            <x-admin.toggle name="show_in_menu" label="Show in Shops menu" :checked="$shop->show_in_menu" help="Adds this shop to the Shops dropdown in the website header."/>
             <button class="a-btn-primary w-full">Save</button>
         </section>
         <section class="a-card p-5"><x-admin.image name="logo" label="Shop logo" :current="$shop->logo_url" help="PNG, JPG or WebP, max 2 MB."/></section>

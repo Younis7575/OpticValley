@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** A partner optical shop (OpticShop) that lists its own products on OpticValley. */
 class Shop extends Model
 {
-    protected $fillable = ['name', 'slug', 'owner_name', 'phone', 'email', 'city', 'address', 'logo', 'auto_approve', 'is_active', 'notes'];
+    protected $fillable = ['name', 'slug', 'owner_name', 'phone', 'email', 'city', 'address', 'logo', 'auto_approve', 'show_in_menu', 'is_active', 'notes'];
 
-    protected $casts = ['auto_approve' => 'boolean', 'is_active' => 'boolean'];
+    protected $casts = ['auto_approve' => 'boolean', 'show_in_menu' => 'boolean', 'is_active' => 'boolean'];
 
     public const ITEM_STATUSES = ['new' => 'New', 'processing' => 'Processing', 'ready' => 'Ready for pickup', 'shipped' => 'Handed over / shipped', 'cancelled' => 'Cancelled'];
 

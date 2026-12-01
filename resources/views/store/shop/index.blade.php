@@ -1,7 +1,7 @@
 @extends('layouts.store')
 
 @php
-    $title = $category?->name ?? $brand?->name ?? (request('q') ? 'Search: '.request('q') : (request('sale') ? 'Sale' : 'Shop all eyewear'));
+    $title = $category?->name ?? $brand?->name ?? ($partnerShop ?? null)?->name ?? (request('shop') === 'all' ? 'Partner shops' : null) ?? (request('q') ? 'Search: '.request('q') : (request('sale') ? 'Sale' : 'Shop all eyewear'));
     $selected = fn ($k) => array_filter((array) request()->input($k, []), 'is_scalar');
     $activeCount = collect(['brand', 'shape', 'type', 'material', 'color', 'gender'])->sum(fn ($k) => count($selected($k))) + (request('min') || request('max') ? 1 : 0) + (request('in_stock') ? 1 : 0) + (request('rx') ? 1 : 0);
 @endphp
@@ -46,6 +46,7 @@
                 @if (request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
                 @if (request('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
                 @if (is_string(request("cat")) && request("cat") !== "")<input type="hidden" name="cat" value="{{ request("cat") }}">@endif
+                @if (is_string(request("shop")) && request("shop") !== "")<input type="hidden" name="shop" value="{{ request("shop") }}">@endif
                 <div class="mb-4 flex items-center justify-between lg:hidden">
                     <p class="font-display text-2xl">Filters</p>
                     <button type="button" @click="filters = false" class="grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="Close filters"><x-icon name="x"/></button>

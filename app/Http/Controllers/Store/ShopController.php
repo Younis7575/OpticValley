@@ -46,6 +46,16 @@ class ShopController extends Controller
         if ($brand) {
             $scope->where('brand_id', $brand->id);
         }
+        // Partner shop pages: /shop?shop=slug (one shop) or /shop?shop=all (every partner shop).
+        $partnerShop = null;
+        if (is_string($request->input('shop')) && $request->input('shop') !== '') {
+            if ($request->input('shop') === 'all') {
+                $scope->whereHas('shop', fn ($s) => $s->where('is_active', true));
+            } else {
+                $partnerShop = \App\Models\Shop::where('is_active', true)->where('slug', $request->input('shop'))->firstOrFail();
+                $scope->where('shop_id', $partnerShop->id);
+            }
+        }
         // Merged menus: /shop?cat=eyeglasses,sunglasses shows several categories (and their subcategories) together.
         $context = $category ? collect([$category]) : collect();
         if (! $category && is_string($request->input('cat')) && $request->input('cat') !== '') {
@@ -119,6 +129,7 @@ class ShopController extends Controller
             'products' => $products,
             'category' => $category?->load(['children' => fn ($q) => $q->where('is_active', true), 'parent']),
             'brand' => $brand,
+            'partnerShop' => $partnerShop,
             'facets' => $facets,
             'wishlistIds' => auth()->user()?->wishlist()->pluck('products.id')->all() ?? [],
         ]);

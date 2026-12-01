@@ -131,6 +131,7 @@ class ShopController extends Controller
         ]);
         $data['is_active'] = $request->boolean('is_active');
         $data['auto_approve'] = $request->boolean('auto_approve');
+        $data['show_in_menu'] = $request->boolean('show_in_menu');
         if ($request->hasFile('logo')) {
             Media::delete($shop?->logo);
             $data['logo'] = Media::store($request->file('logo'), 'shops');

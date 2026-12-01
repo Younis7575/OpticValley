@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
                 ->orderBy('sort_order')->get());
             $view->with('menus', MenuItem::where('is_active', true)->orderBy('sort_order')->get()->groupBy('location'));
             $view->with('socialLinks', SocialLink::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get());
+            $view->with('menuShops', \App\Models\Shop::where('is_active', true)->where('show_in_menu', true)->orderBy('name')->get());
             $view->with('cartCount', app(Cart::class)->count());
         });
     }

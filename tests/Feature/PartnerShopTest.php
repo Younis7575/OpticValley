@@ -110,4 +110,19 @@ class PartnerShopTest extends TestCase
         $ownItem = $order->items->firstWhere('product_id', $own->id);
         $this->put(route('admin.partner.orders.item', [$order, $ownItem]), ['shop_status' => 'ready'])->assertNotFound();
     }
+
+    public function test_shops_menu_lists_only_shops_marked_for_the_menu(): void
+    {
+        $this->get('/')->assertDontSee('All shops');
+        [$shop] = $this->makeShop(['show_in_menu' => 1]);
+        $this->makeShop(['name' => 'Hidden Optics', 'login_email' => 'h@hidden.test', 'email' => 'o@hidden.test']);
+        $this->assertTrue($shop->show_in_menu);
+
+        $this->get('/')->assertSee('All shops')->assertSee('Lahore Optics')->assertDontSee('Hidden Optics');
+
+        Product::first()->update(['shop_id' => $shop->id]);
+        $this->get('/shop?shop='.$shop->slug)->assertOk()->assertSee('Lahore Optics');
+        $this->get('/shop?shop=all')->assertOk()->assertSee('Partner shops');
+        $this->get('/shop?shop=nope')->assertNotFound();
+    }
 }
