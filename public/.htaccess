@@ -23,3 +23,17 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Long browser cache for try-on engine files (model, WASM) and built assets
+<IfModule mod_mime.c>
+    AddType application/wasm .wasm
+    AddType application/octet-stream .task
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.(task|wasm)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+    <If "%{REQUEST_URI} =~ m#^/build/assets/#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+</IfModule>

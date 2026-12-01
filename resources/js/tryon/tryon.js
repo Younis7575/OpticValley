@@ -2,22 +2,33 @@
  * Virtual Try-On — runs entirely in the browser. Camera frames and face
  * landmarks never leave the device; nothing is uploaded or stored.
  */
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-let landmarkerPromise = null;
+// Model is self-hosted (same domain, cached by the browser); Google is only a fallback.
+const MODEL_URLS = ['/models/face_landmarker.task', 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'];
+let landmarkerPromise = null, currentMode = 'VIDEO';
+
+function createLandmarker() {
+    return (async () => {
+        const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
+        const fileset = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
+        const opts = (url, delegate) => ({ baseOptions: { modelAssetPath: url, delegate }, runningMode: 'VIDEO', numFaces: 1 });
+        for (const url of MODEL_URLS) {
+            for (const delegate of ['GPU', 'CPU']) {
+                try { return await FaceLandmarker.createFromOptions(fileset, opts(url, delegate)); } catch { /* try next */ }
+            }
+        }
+        throw new Error('Face tracking unavailable');
+    })();
+}
+
+/** Start downloading the face-tracking engine early (e.g. when the try-on modal opens). */
+export function preload() {
+    if (!landmarkerPromise) landmarkerPromise = createLandmarker().catch((e) => { landmarkerPromise = null; throw e; });
+    return landmarkerPromise;
+}
 
 async function getLandmarker(mode) {
-    if (!landmarkerPromise) {
-        landmarkerPromise = (async () => {
-            const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
-            const fileset = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
-            return FaceLandmarker.createFromOptions(fileset, {
-                baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
-                runningMode: 'VIDEO', numFaces: 1,
-            });
-        })().catch((e) => { landmarkerPromise = null; throw e; });
-    }
-    const lm = await landmarkerPromise;
-    await lm.setOptions({ runningMode: mode });
+    const lm = await preload();
+    if (mode !== currentMode) { await lm.setOptions({ runningMode: mode }); currentMode = mode; }
     return lm;
 }
 
@@ -54,7 +65,10 @@ export function placement(lm, W, H, mirror, frame, imgW, imgH) {
 }
 
 function drawGlasses(ctx, lm, img, frame, W, H, mirror) {
-    const p = placement(lm, W, H, mirror, frame, img.naturalWidth, img.naturalHeight);
+    drawAt(ctx, img, placement(lm, W, H, mirror, frame, img.naturalWidth, img.naturalHeight));
+}
+
+function drawAt(ctx, img, p) {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angle);
@@ -68,14 +82,18 @@ export function createTryOn({ canvas, video, frames, onStatus }) {
 
     const status = (s, msg = '') => onStatus && onStatus(s, msg);
 
+    frames.forEach((f) => { (window.requestIdleCallback || setTimeout)(() => loadImg(f.overlay)); }); // warm overlay cache
+
     async function setFrame(f) { frame = f; img = await loadImg(f.overlay); if (photo) renderPhoto(); }
 
     async function start(facingMode = 'user') {
         stop();
         if (!navigator.mediaDevices?.getUserMedia) { status('error', 'Your browser does not support camera access. Try uploading a photo instead.'); return; }
         status('loading', 'Starting camera…');
+        const ready = Promise.all([getLandmarker('VIDEO'), loadImg(frame.overlay)]); // download while camera starts
+        ready.catch(() => {});
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
         } catch (e) {
             const msg = e.name === 'NotAllowedError' ? 'Camera access is blocked. Tap the lock icon next to the address bar → Permissions → Camera → Allow, then try again — or upload a photo instead.'
                 : e.name === 'NotFoundError' ? 'No camera was found on this device. You can upload a photo instead.'
@@ -85,21 +103,39 @@ export function createTryOn({ canvas, video, frames, onStatus }) {
         video.srcObject = stream; await video.play();
         status('loading', 'Loading face tracking…');
         let lm;
-        try { [lm, img] = await Promise.all([getLandmarker('VIDEO'), loadImg(frame.overlay)]); }
+        try { [lm, img] = await ready; }
         catch { status('error', 'Face tracking could not be loaded. Check your connection and try again.'); stop(); return; }
         photo = null; running = true; status('live');
         const mirror = facingMode === 'user';
+        let last = '', lastTime = -1, smooth = null;
+        const setStatus = (s, m = '') => { if (s !== last) { last = s; status(s, m); } };
+        const ema = (prev, next, k) => prev + (next - prev) * k;
+        const useRVFC = 'requestVideoFrameCallback' in video;
+        const schedule = () => { raf = useRVFC ? video.requestVideoFrameCallback(loop) : requestAnimationFrame(loop); };
         const loop = () => {
             if (!running) return;
-            const W = canvas.width = video.videoWidth, H = canvas.height = video.videoHeight;
+            if (video.currentTime === lastTime && !useRVFC) { schedule(); return; } // no new camera frame
+            lastTime = video.currentTime;
+            const W = video.videoWidth, H = video.videoHeight;
+            if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } // resizing resets the canvas, so only when needed
             ctx.save();
             if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
             ctx.drawImage(video, 0, 0, W, H);
             ctx.restore();
-            const res = lm.detectForVideo(video, performance.now());
-            if (res.faceLandmarks?.length) { lastSeen = performance.now(); drawGlasses(ctx, res.faceLandmarks[0], img, frame, W, H, mirror); status('live'); }
-            else if (performance.now() - lastSeen > 1500) status('noface', 'Face not detected — look at the camera in good, even light.');
-            raf = requestAnimationFrame(loop);
+            const now = performance.now();
+            const res = lm.detectForVideo(video, now);
+            if (res.faceLandmarks?.length) {
+                lastSeen = now;
+                const p = placement(res.faceLandmarks[0], W, H, mirror, frame, img.naturalWidth, img.naturalHeight);
+                // light smoothing removes jitter without feeling laggy
+                smooth = smooth ? { x: ema(smooth.x, p.x, 0.6), y: ema(smooth.y, p.y, 0.6), w: ema(smooth.w, p.w, 0.5), h: ema(smooth.h, p.h, 0.5), angle: ema(smooth.angle, p.angle, 0.6) } : p;
+                drawAt(ctx, img, smooth);
+                setStatus('live');
+            } else {
+                smooth = null;
+                if (now - lastSeen > 1500) setStatus('noface', 'Face not detected — look at the camera in good, even light.');
+            }
+            schedule();
         };
         loop();
     }
@@ -127,7 +163,7 @@ export function createTryOn({ canvas, video, frames, onStatus }) {
     function snapshot() { return canvas.toDataURL('image/jpeg', 0.92); }
 
     function stop() {
-        running = false; cancelAnimationFrame(raf);
+        running = false; cancelAnimationFrame(raf); if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(raf);
         if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
         video.srcObject = null;
     }

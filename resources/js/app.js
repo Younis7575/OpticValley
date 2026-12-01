@@ -101,6 +101,7 @@ Alpine.data('tryOnModal', (frames) => ({
         if (id) this.frame = this.frames.find((f) => f.id === id) || this.frame;
         this.show = true; this.state = 'intro'; document.body.style.overflow = 'hidden';
         window.ovTrack?.('tryon_open', { item_id: this.frame?.id });
+        import('./tryon/tryon.js').then((m) => m.preload()).catch(() => {}); // start downloading face tracking now
     },
     async startCamera() { const e = await this.ensure(); this.facing = 'user'; e.start(this.facing); },
     async flip() { const e = await this.ensure(); this.facing = this.facing === 'user' ? 'environment' : 'user'; e.start(this.facing); },
