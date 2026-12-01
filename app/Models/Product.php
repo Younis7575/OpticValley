@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Media;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Product extends Model
 {
     protected $fillable = [
-        'category_id', 'brand_id', 'name', 'slug', 'sku', 'short_description', 'description',
+        'category_id', 'brand_id', 'shop_id', 'approval_status', 'name', 'slug', 'sku', 'short_description', 'description',
         'price', 'sale_price', 'stock', 'low_stock_threshold', 'gender', 'frame_shape', 'frame_type', 'frame_material',
         'frame_color', 'frame_size', 'lens_info', 'specifications', 'prescription_enabled', 'tryon_enabled', 'tryon_overlay', 'tryon_scale', 'tryon_offset_x', 'tryon_offset_y', 'is_featured',
         'is_best_seller', 'is_new', 'is_active', 'meta_title', 'meta_description',
@@ -46,6 +47,13 @@ class Product extends Model
     {
         return $this->belongsTo(Category::class);
     }
+
+    public function shop(): BelongsTo
+    {
+        return $this->belongsTo(Shop::class);
+    }
+
+    public const APPROVAL = ['pending' => 'Pending approval', 'approved' => 'Approved', 'rejected' => 'Rejected'];
 
     public function categories(): BelongsToMany
     {
@@ -141,7 +149,7 @@ class Product extends Model
     {
         return [
             'id' => $this->id, 'name' => $this->name, 'url' => route('product.show', $this), 'price' => money($this->final_price),
-            'thumb' => $this->image_url, 'overlay' => \App\Support\Media::url($this->tryon_overlay),
+            'thumb' => $this->image_url, 'overlay' => Media::url($this->tryon_overlay),
             'scale' => (float) $this->tryon_scale, 'dx' => (float) $this->tryon_offset_x, 'dy' => (float) $this->tryon_offset_y,
         ];
     }

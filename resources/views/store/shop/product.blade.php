@@ -94,6 +94,7 @@
                 <a href="#reviews" class="flex items-center gap-2 hover:text-ink"><x-stars :rating="$product->rating_avg" size="size-4"/> {{ number_format($product->rating_avg, 1) }} ({{ $product->rating_count }} reviews)</a>
             @endif
             <span>SKU: {{ $product->sku }}</span>
+            @if ($product->shop)<span>Sold by <strong class="font-semibold text-ink">{{ $product->shop->name }}</strong></span>@endif
         </div>
 
         <div class="mt-6 flex items-baseline gap-3">

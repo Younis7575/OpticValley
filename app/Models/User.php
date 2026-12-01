@@ -15,7 +15,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'phone', 'password', 'role_id', 'is_active', 'last_login_at'];
+    protected $fillable = ['name', 'email', 'phone', 'password', 'role_id', 'shop_id', 'is_active', 'last_login_at'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -47,6 +47,17 @@ class User extends Authenticatable
     public function wishlist(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'wishlists')->withTimestamps();
+    }
+
+    public function shop(): BelongsTo
+    {
+        return $this->belongsTo(Shop::class);
+    }
+
+    /** Partner-shop staff only ever see their own shop's products and orders. */
+    public function isShopPartner(): bool
+    {
+        return $this->shop_id !== null;
     }
 
     public function isAdmin(): bool

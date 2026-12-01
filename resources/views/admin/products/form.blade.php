@@ -123,9 +123,20 @@
         <section class="a-card space-y-4 p-5">
             <x-admin.toggle name="is_active" label="Visible in store" :checked="$product->is_active"/>
             <x-admin.toggle name="prescription_enabled" label="Prescription lenses available" :checked="$product->prescription_enabled" help="Shows the lens & prescription selector."/>
-            <x-admin.toggle name="is_featured" label="Featured" :checked="$product->is_featured"/>
-            <x-admin.toggle name="is_best_seller" label="Best seller" :checked="$product->is_best_seller"/>
-            <x-admin.toggle name="is_new" label="New arrival" :checked="$product->is_new"/>
+            @if (auth()->user()->shop_id)
+                @php $ap = $product->approval_status ?? 'pending'; @endphp
+                <div class="rounded-xl px-3 py-2 text-xs font-semibold {{ $ap === 'approved' ? 'bg-green-50 text-green-800' : ($ap === 'rejected' ? 'bg-sale/10 text-sale' : 'bg-gold/15 text-[#8a6a35]') }}">
+                    {{ $product->exists ? \App\Models\Product::APPROVAL[$ap] : 'New products go live after OpticValley approves them.' }}
+                </div>
+            @else
+                <x-admin.toggle name="is_featured" label="Featured" :checked="$product->is_featured"/>
+                <x-admin.toggle name="is_best_seller" label="Best seller" :checked="$product->is_best_seller"/>
+                <x-admin.toggle name="is_new" label="New arrival" :checked="$product->is_new"/>
+                @if ($shops->isNotEmpty())
+                    <x-admin.field name="shop_id" type="select" label="Partner shop (OpticShop)" :value="$product->shop_id" :options="collect(['' => '— OpticValley (own stock) —'])->union($shops)"/>
+                    <x-admin.field name="approval_status" type="select" label="Approval (partner products)" :value="$product->approval_status ?? 'approved'" :options="\App\Models\Product::APPROVAL" help="Partner products show on the website only when Approved and Visible."/>
+                @endif
+            @endif
             <button class="a-btn-primary w-full">{{ $product->exists ? 'Save changes' : 'Create product' }}</button>
         </section>
         <section class="a-card space-y-4 p-5">

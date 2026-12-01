@@ -22,7 +22,7 @@
                     <img src="{{ $item->product?->image_url ?? asset('images/placeholder.svg') }}" alt="" class="size-16 rounded-xl bg-paper object-cover">
                     <div class="flex-1 text-sm">
                         <p class="font-semibold">@if ($item->product)<a href="{{ route('admin.products.edit', $item->product) }}" class="hover:underline">{{ $item->name }}</a>@else{{ $item->name }}@endif</p>
-                        <p class="text-xs text-muted">SKU {{ $item->sku }} @if ($item->variant_name)· {{ $item->variant_name }}@endif</p>
+                        <p class="text-xs text-muted">SKU {{ $item->sku }} @if ($item->variant_name)· {{ $item->variant_name }}@endif @if ($item->shop)· <span class="font-semibold text-[#8a6a35]">{{ $item->shop->name }}</span> ({{ \App\Models\Shop::ITEM_STATUSES[$item->shop_status] ?? $item->shop_status }})@endif</p>
                         @if ($item->lens_name)<p class="mt-1 text-xs"><strong>Lens:</strong> {{ $item->lens_name }} (+{{ money($item->lens_price) }})</p>@endif
                         @if ($item->prescription)
                             <div class="mt-2 overflow-x-auto rounded-lg bg-paper p-3 text-xs">

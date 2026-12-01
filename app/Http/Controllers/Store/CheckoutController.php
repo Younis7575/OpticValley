@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Setting;
+use App\Models\Shop;
 use App\Notifications\OrderPlaced;
+use App\Notifications\ShopOrderReceived;
 use App\Services\Cart;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
@@ -61,6 +63,9 @@ class CheckoutController extends Controller
 
         try {
             Notification::route('mail', $order->customer_email)->notify(new OrderPlaced($order));
+            foreach (Shop::whereIn('id', $order->items()->whereNotNull('shop_id')->pluck('shop_id'))->whereNotNull('email')->get() as $shop) {
+                Notification::route('mail', $shop->email)->notify(new ShopOrderReceived($order->load('items'), $shop));
+            }
             if ($admin = Setting::get('store_email')) {
                 Notification::route('mail', $admin)->notify(new OrderPlaced($order, true));
             }

@@ -11,7 +11,7 @@ class ProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermission('products') ?? false;
+        return ($this->user()?->hasPermission('products') || $this->user()?->hasPermission('my_products')) ?? false;
     }
 
     protected function prepareForValidation(): void

@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\Shop;
 use App\Support\Html;
 use App\Support\Media;
 use Illuminate\Http\Request;
@@ -20,7 +21,17 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $q = Product::with(['primaryImage', 'category', 'brand']);
+        $q = Product::with(['primaryImage', 'category', 'brand', 'shop']);
+        if ($shopId = $request->user()->shop_id) {
+            $q->where('shop_id', $shopId);
+        } else {
+            if ($sh = $request->query('shop')) {
+                $sh === 'own' ? $q->whereNull('shop_id') : $q->where('shop_id', $sh);
+            }
+            if ($ap = $request->query('approval')) {
+                $q->where('approval_status', $ap);
+            }
+        }
         if ($s = $request->query('q')) {
             $q->where(fn ($w) => $w->where('name', 'like', "%$s%")->orWhere('sku', 'like', "%$s%"));
         }
@@ -43,6 +54,7 @@ class ProductController extends Controller
             'products' => $q->latest()->paginate(20)->withQueryString(),
             'categories' => Category::orderBy('name')->pluck('name', 'id'),
             'brands' => Brand::orderBy('name')->pluck('name', 'id'),
+            'shops' => $request->user()->shop_id ? collect() : Shop::orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
@@ -61,16 +73,19 @@ class ProductController extends Controller
         });
         ActivityLog::record('product.create', $product, "Created product {$product->name}");
 
-        return redirect()->route('admin.products.edit', $product)->with('success', 'Product created.');
+        return redirect()->route('admin.products.edit', $product)->with('success', $product->approval_status === 'pending' ? 'Product submitted. It will appear on the website once OpticValley approves it.' : 'Product created.');
     }
 
     public function edit(Product $product)
     {
+        $this->guardOwnership($product);
+
         return view('admin.products.form', $this->formData($product->load(['images', 'variants', 'categories'])));
     }
 
     public function update(ProductRequest $request, Product $product)
     {
+        $this->guardOwnership($product);
         DB::transaction(function () use ($request, $product) {
             $product->update($this->payload($request, $product));
             $this->syncRelations($product, $request);
@@ -82,6 +97,7 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
+        $this->guardOwnership($product);
         if ($product->hasMany(OrderItem::class)->exists()) {
             $product->update(['is_active' => false]);
             ActivityLog::record('product.archive', $product, "Archived product {$product->name} (has orders)");
@@ -99,6 +115,7 @@ class ProductController extends Controller
 
     public function destroyImage(ProductImage $image)
     {
+        $this->guardOwnership($image->product);
         Media::delete($image->path);
         $image->delete();
 
@@ -111,7 +128,15 @@ class ProductController extends Controller
             'product' => $product,
             'categories' => Category::with('parent')->orderBy('parent_id')->orderBy('sort_order')->get()->mapWithKeys(fn ($c) => [$c->id => ($c->parent ? $c->parent->name.' › ' : '').$c->name]),
             'brands' => Brand::orderBy('name')->pluck('name', 'id'),
+            'shops' => auth()->user()->shop_id ? collect() : Shop::orderBy('name')->pluck('name', 'id'),
         ];
+    }
+
+    /** Partner-shop staff can only touch their own shop's products. */
+    private function guardOwnership(?Product $product): void
+    {
+        $shopId = auth()->user()->shop_id;
+        abort_if($shopId && (! $product || $product->shop_id !== $shopId), 404);
     }
 
     private function payload(ProductRequest $request, ?Product $product = null): array
@@ -139,6 +164,23 @@ class ProductController extends Controller
         foreach (['prescription_enabled', 'tryon_enabled', 'is_featured', 'is_best_seller', 'is_new', 'is_active'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
+
+        $user = $request->user();
+        if ($user->shop_id) {
+            // Partner shops: products belong to their shop and go live only after OpticValley approves them.
+            $shop = $user->shop;
+            $data['shop_id'] = $shop->id;
+            $data['approval_status'] = $product?->approval_status ?? ($shop->auto_approve ? 'approved' : 'pending');
+            foreach (['is_featured', 'is_best_seller', 'is_new'] as $flag) {
+                $data[$flag] = (bool) $product?->{$flag};
+            }
+        } else {
+            $data['shop_id'] = $request->filled('shop_id') && Shop::whereKey($request->input('shop_id'))->exists() ? (int) $request->input('shop_id') : null;
+            $data['approval_status'] = $data['shop_id'] && array_key_exists($request->input('approval_status'), Product::APPROVAL) ? $request->input('approval_status') : 'approved';
+            $shop = $data['shop_id'] ? Shop::find($data['shop_id']) : null;
+        }
+        // Visible only when approved and the partner shop is active.
+        $data['is_active'] = $data['is_active'] && $data['approval_status'] === 'approved' && (! $shop || $shop->is_active);
 
         return $data;
     }

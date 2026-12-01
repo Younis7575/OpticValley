@@ -95,9 +95,23 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index'])->middleware('can.admin:dashboard')->name('dashboard');
 
-        Route::middleware('can.admin:products')->group(function () {
+        Route::middleware('can.admin:products,my_products')->group(function () {
             Route::resource('products', Admin\ProductController::class)->except('show');
             Route::delete('product-images/{image}', [Admin\ProductController::class, 'destroyImage'])->name('products.images.destroy');
+        });
+
+        Route::middleware('can.admin:my_orders')->prefix('my-orders')->name('partner.orders.')->group(function () {
+            Route::get('/', [Admin\PartnerOrderController::class, 'index'])->name('index');
+            Route::get('{order}', [Admin\PartnerOrderController::class, 'show'])->name('show');
+            Route::put('{order}/items/{item}', [Admin\PartnerOrderController::class, 'update'])->name('item');
+        });
+
+        Route::middleware('can.admin:shops')->group(function () {
+            Route::resource('shops', Admin\ShopController::class)->except('show');
+            Route::post('shops/{shop}/approve', [Admin\ShopController::class, 'approve'])->name('shops.approve');
+        });
+
+        Route::middleware('can.admin:products')->group(function () {
             Route::resource('categories', Admin\CategoryController::class)->except('show');
             Route::resource('subcategories', Admin\SubcategoryController::class)->except('show');
             Route::resource('brands', Admin\BrandController::class)->except('show');

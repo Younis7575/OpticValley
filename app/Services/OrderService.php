@@ -67,6 +67,7 @@ class OrderService
                 $order->items()->create([
                     'product_id' => $line->product->id,
                     'product_variant_id' => $line->variant?->id,
+                    'shop_id' => $line->product->shop_id,
                     'name' => $line->product->name,
                     'sku' => $line->variant?->sku ?: $line->product->sku,
                     'variant_name' => $line->variant?->name,
