@@ -35,3 +35,5 @@ Thumbs.db
 /marketing/ad-30s/out
 /marketing/ad-30s/frames*
 /marketing/**/*.mp4
+/marketing/ads-urdu/out
+/marketing/ads-urdu/*.log
