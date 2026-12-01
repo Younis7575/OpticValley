@@ -13,6 +13,7 @@ use App\Models\ProductImage;
 use App\Models\Shop;
 use App\Support\Html;
 use App\Support\Media;
+use App\Support\TryOnOverlay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -71,6 +72,7 @@ class ProductController extends Controller
 
             return $product;
         });
+        TryOnOverlay::ensure($product);
         ActivityLog::record('product.create', $product, "Created product {$product->name}");
 
         return redirect()->route('admin.products.edit', $product)->with('success', $product->approval_status === 'pending' ? 'Product submitted. It will appear on the website once OpticValley approves it.' : 'Product created.');
@@ -90,6 +92,7 @@ class ProductController extends Controller
             $product->update($this->payload($request, $product));
             $this->syncRelations($product, $request);
         });
+        TryOnOverlay::ensure($product->refresh());
         ActivityLog::record('product.update', $product, "Updated product {$product->name}");
 
         return back()->with('success', 'Product saved.');

@@ -95,7 +95,7 @@
         </section>
 
         <section class="a-card space-y-4 p-6" x-data="{ prev: @js($product->tryon_overlay ? \App\Support\Media::url($product->tryon_overlay) : null) }">
-            <div><h2 class="font-bold">Virtual Try-On</h2><p class="text-xs text-muted">Upload a front-view PNG/WebP of this exact frame with a transparent background and see-through lenses. Only frames with an overlay show the "Try it on" button.</p></div>
+            <div><h2 class="font-bold">Virtual Try-On</h2><p class="text-xs text-muted">Upload a front-view PNG/WebP of this exact frame with a transparent background and see-through lenses. If you skip it, one is made automatically from the main product photo when you save.</p></div>
             <x-admin.toggle name="tryon_enabled" label="Enable Virtual Try-On for this frame" :checked="$product->tryon_enabled"/>
             <div class="grid gap-4 sm:grid-cols-[200px_1fr]">
                 <label class="grid aspect-[4/3] cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed border-line bg-[repeating-conic-gradient(#f3f0ea_0_25%,#fff_0_50%)] bg-[length:16px_16px] text-xs text-muted hover:border-brand">
