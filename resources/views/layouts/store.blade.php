@@ -139,19 +139,6 @@
                     </div>
                 </div>
                 <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="hidden size-10 place-items-center rounded-full hover:bg-sand sm:grid" aria-label="Account"><x-icon name="user"/></a>
-                <a href="{{ route('account.wishlist') }}" class="block rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink">Wishlist</a>
-                                <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-line pt-1">@csrf<button class="block w-full rounded-xl px-3 py-2 text-left text-sm text-ink-2 hover:bg-sand hover:text-ink">Sign out</button></form>
-                            @else
-                                <a href="{{ route('login') }}" class="btn-primary w-full !py-2.5 text-sm">Sign in</a>
-                                <p class="mt-3 text-center text-xs text-muted">New here? <a href="{{ route('register') }}" class="font-semibold text-ink underline underline-offset-4">Create an account</a></p>
-                                <div class="mt-3 border-t border-line pt-2">
-                                    <a href="{{ route('shops.register') }}" class="block rounded-xl px-3 py-2 text-xs font-semibold text-brand hover:bg-sand">Register your OpticShop</a>
-                                    <a href="{{ route('shops.login') }}" class="block rounded-xl px-3 py-2 text-xs text-ink-2 hover:bg-sand">Shop login</a>
-                                </div>
-                            @endauth
-                        </div>
-                    </div>
-                </div>
                 <a href="{{ route('account.wishlist') }}" class="hidden size-10 place-items-center rounded-full hover:bg-sand sm:grid" aria-label="Wishlist"><x-icon name="heart"/></a>
                 <a href="{{ route('cart.index') }}" class="relative grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="Cart">
                     <x-icon name="bag"/>
