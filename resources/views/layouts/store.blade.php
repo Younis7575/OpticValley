@@ -138,7 +138,6 @@
                         </div>
                     </div>
                 </div>
-                <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="hidden size-10 place-items-center rounded-full hover:bg-sand sm:grid" aria-label="Account"><x-icon name="user"/></a>
                 <a href="{{ route('account.wishlist') }}" class="hidden size-10 place-items-center rounded-full hover:bg-sand sm:grid" aria-label="Wishlist"><x-icon name="heart"/></a>
                 <a href="{{ route('cart.index') }}" class="relative grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="Cart">
                     <x-icon name="bag"/>
@@ -210,8 +209,7 @@
                 <a href="{{ route('shops.register') }}" class="block px-3 py-3 text-sm font-semibold text-brand">Register your OpticShop</a>
                 <a href="{{ route('shops.login') }}" class="block px-3 py-2 text-sm text-ink-2">Shop login</a>
             </nav>
-            <div class="grid grid-cols-2 gap-2 border-t border-line p-4">
-                <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="btn-outline !py-2.5"><x-icon name="user" class="size-4"/> Account</a>
+            <div class="grid gap-2 border-t border-line p-4">
                 <a href="{{ route('account.wishlist') }}" class="btn-outline !py-2.5"><x-icon name="heart" class="size-4"/> Wishlist</a>
             </div>
         </aside>
