@@ -128,7 +128,27 @@
 
             <div class="ml-auto flex items-center gap-0.5 max-lg:ml-0">
                 <button class="grid size-10 place-items-center rounded-full hover:bg-sand" @click="search = true; $nextTick(() => $refs.q.focus())" aria-label="Search"><x-icon name="search"/></button>
-                <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="hidden size-10 place-items-center rounded-full hover:bg-sand sm:grid" aria-label="Account"><x-icon name="user"/></a>
+                <div class="group relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                    <button type="button" @click="open = !open" :aria-expanded="open" class="grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="Account"><x-icon name="user"/></button>
+                    <div :class="open ? '!visible !opacity-100 !translate-y-0' : ''" class="invisible absolute right-0 top-full z-40 w-60 translate-y-2 pt-2 opacity-0 transition duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                        <div class="rounded-2xl border border-line bg-white p-3 shadow-2xl shadow-ink/10">
+                            @auth
+                                <p class="truncate px-3 pb-2 pt-1 text-xs text-muted">Signed in as <span class="font-semibold text-ink">{{ auth()->user()->name }}</span></p>
+                                <a href="{{ route('account.dashboard') }}" class="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-sand">My account</a>
+                                <a href="{{ route('account.orders') }}" class="block rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink">My orders</a>
+                                <a href="{{ route('account.wishlist') }}" class="block rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink">Wishlist</a>
+                                <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-line pt-1">@csrf<button class="block w-full rounded-xl px-3 py-2 text-left text-sm text-ink-2 hover:bg-sand hover:text-ink">Sign out</button></form>
+                            @else
+                                <a href="{{ route('login') }}" class="btn-primary w-full !py-2.5 text-sm">Sign in</a>
+                                <p class="mt-3 text-center text-xs text-muted">New here? <a href="{{ route('register') }}" class="font-semibold text-ink underline underline-offset-4">Create an account</a></p>
+                                <div class="mt-3 border-t border-line pt-2">
+                                    <a href="{{ route('shops.register') }}" class="block rounded-xl px-3 py-2 text-xs font-semibold text-brand hover:bg-sand">Register your OpticShop</a>
+                                    <a href="{{ route('shops.login') }}" class="block rounded-xl px-3 py-2 text-xs text-ink-2 hover:bg-sand">Shop login</a>
+                                </div>
+                            @endauth
+                        </div>
+                    </div>
+                </div>
                 <a href="{{ route('account.wishlist') }}" class="hidden size-10 place-items-center rounded-full hover:bg-sand sm:grid" aria-label="Wishlist"><x-icon name="heart"/></a>
                 <a href="{{ route('cart.index') }}" class="relative grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="Cart">
                     <x-icon name="bag"/>
