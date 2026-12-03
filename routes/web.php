@@ -47,6 +47,10 @@ Route::get('/journal/{post:slug}', [PageController::class, 'post'])->name('blog.
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::post('/contact', [PageController::class, 'contactSend'])->middleware('throttle:forms')->name('contact.send');
 Route::post('/newsletter', [PageController::class, 'newsletter'])->middleware('throttle:forms')->name('newsletter');
+// OpticShops: public sign-up (reviewed by admin) and sign-in
+Route::get('/shops/register', [\App\Http\Controllers\Store\ShopRegistrationController::class, 'create'])->name('shops.register');
+Route::post('/shops/register', [\App\Http\Controllers\Store\ShopRegistrationController::class, 'store'])->middleware('throttle:forms');
+Route::redirect('/shops/login', '/admin/login')->name('shops.login');
 Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [PageController::class, 'robots']);
 
@@ -109,6 +113,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('can.admin:shops')->group(function () {
             Route::resource('shops', Admin\ShopController::class)->except('show');
             Route::post('shops/{shop}/approve', [Admin\ShopController::class, 'approve'])->name('shops.approve');
+            Route::post('shops/{shop}/approve-request', [Admin\ShopController::class, 'approveRequest'])->name('shops.request.approve');
+            Route::post('shops/{shop}/reject-request', [Admin\ShopController::class, 'rejectRequest'])->name('shops.request.reject');
         });
 
         Route::middleware('can.admin:products')->group(function () {

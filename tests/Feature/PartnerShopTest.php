@@ -125,4 +125,33 @@ class PartnerShopTest extends TestCase
         $this->get('/shop?shop=all')->assertOk()->assertSee('Partner shops');
         $this->get('/shop?shop=nope')->assertNotFound();
     }
+
+    public function test_shop_registers_on_website_and_admin_approves_or_rejects(): void
+    {
+        $form = ['name' => 'Pindi Optics', 'owner_name' => 'Usman', 'phone' => '03001112222', 'email' => 'usman@pindi.test', 'city' => 'Rawalpindi', 'address' => 'Saddar', 'password' => 'secret123', 'password_confirmation' => 'secret123', 'terms' => 1];
+        $this->get('/shops/register')->assertOk()->assertSee('Register your OpticShop');
+        $this->post('/shops/register', $form)->assertRedirect('/shops/register');
+        $shop = Shop::where('slug', 'pindi-optics')->firstOrFail();
+        $this->assertSame('pending', $shop->status);
+        $this->assertFalse($shop->is_active);
+        Notification::assertSentOnDemand(\App\Notifications\ShopApplication::class, fn ($n, $ch, $to) => $n->event === 'received' && $to->routes['mail'] === 'usman@pindi.test');
+
+        // cannot sign in while pending
+        $this->post('/admin/login', ['email' => 'usman@pindi.test', 'password' => 'secret123'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->actingAs($this->admin())->get('/admin/shops')->assertSee('Pindi Optics')->assertSee('Request · pending');
+        $this->post(route('admin.shops.request.approve', $shop))->assertSessionHas('success');
+        Notification::assertSentOnDemand(\App\Notifications\ShopApplication::class, fn ($n) => $n->event === 'approved');
+        auth()->logout();
+        $this->post('/admin/login', ['email' => 'usman@pindi.test', 'password' => 'secret123'])->assertRedirect();
+        $this->assertAuthenticated();
+        auth()->logout();
+
+        $this->actingAs($this->admin())->post(route('admin.shops.request.reject', $shop), ['reason' => 'Incomplete details'])->assertSessionHas('success');
+        Notification::assertSentOnDemand(\App\Notifications\ShopApplication::class, fn ($n) => $n->event === 'rejected' && $n->shop->rejection_reason === 'Incomplete details');
+        auth()->logout();
+        $this->post('/admin/login', ['email' => 'usman@pindi.test', 'password' => 'secret123'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
 }

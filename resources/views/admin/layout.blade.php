@@ -44,7 +44,7 @@
     $unread = $u->hasPermission('content') ? \App\Models\ContactMessage::where('is_read', false)->count() : 0;
     $pendingReviews = $u->hasPermission('content') ? \App\Models\Review::where('is_approved', false)->count() : 0;
     $partnerNew = $u->shop_id ? \App\Models\OrderItem::where('shop_id', $u->shop_id)->where('shop_status', 'new')->distinct('order_id')->count('order_id') : 0;
-    $pendingApprovals = ! $u->shop_id && $u->hasPermission('shops') ? \App\Models\Product::whereNotNull('shop_id')->where('approval_status', 'pending')->count() : 0;
+    $pendingApprovals = ! $u->shop_id && $u->hasPermission('shops') ? \App\Models\Product::whereNotNull('shop_id')->where('approval_status', 'pending')->count() + \App\Models\Shop::where('status', 'pending')->count() : 0;
     $badges = ['admin.partner.orders.index' => $partnerNew, 'admin.shops.index' => $pendingApprovals, 'admin.orders.index' => $pendingOrders, 'admin.messages.index' => $unread, 'admin.reviews.index' => $pendingReviews];
 @endphp
 <!DOCTYPE html>

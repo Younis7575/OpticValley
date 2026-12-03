@@ -23,6 +23,15 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
+        // OpticShops that registered on the website can sign in only after approval.
+        $user = \App\Models\User::with('shop')->where('email', $credentials['email'])->first();
+        if ($user?->shop && $user->shop->status !== 'approved' && \Illuminate\Support\Facades\Hash::check($credentials['password'], $user->password)) {
+            $msg = $user->shop->status === 'pending'
+                ? 'Your OpticShop request is still under review. You will get an email once it is approved.'
+                : 'Your OpticShop request was not approved, so this account cannot sign in.';
+
+            return back()->withInput($request->only('email'))->withErrors(['email' => $msg]);
+        }
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'Invalid credentials.']);
         }

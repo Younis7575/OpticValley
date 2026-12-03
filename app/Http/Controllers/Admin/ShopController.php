@@ -21,9 +21,13 @@ class ShopController extends Controller
     {
         $shops = Shop::withCount(['products', 'products as pending_count' => fn ($q) => $q->where('approval_status', 'pending')])
             ->with('users:id,shop_id,email')
-            ->when($request->q, fn ($q, $s) => $q->where('name', 'like', "%$s%"))->orderBy('name')->paginate(25)->withQueryString();
+            ->when($request->q, fn ($q, $s) => $q->where('name', 'like', "%$s%"))
+            ->when(array_key_exists((string) $request->status, Shop::STATUSES), fn ($q) => $q->where('status', $request->status))
+            ->orderByRaw("status = 'pending' desc")->orderBy('name')->paginate(25)->withQueryString();
 
-        return view('admin.shops.index', compact('shops'));
+        $pendingRequests = Shop::where('status', 'pending')->count();
+
+        return view('admin.shops.index', compact('shops', 'pendingRequests'));
     }
 
     public function create()
@@ -110,6 +114,48 @@ class ShopController extends Controller
         return back()->with('success', "{$n} products approved and live.");
     }
 
+    /** Approve a shop that registered on the website: it goes live and the owner can sign in. */
+    public function approveRequest(Shop $shop)
+    {
+        DB::transaction(function () use ($shop) {
+            $shop->update(['status' => 'approved', 'is_active' => true, 'rejection_reason' => null, 'reviewed_at' => now()]);
+            $shop->users()->update(['is_active' => true]);
+            $shop->products()->where('approval_status', 'approved')->update(['is_active' => true]);
+        });
+        $this->mailShop($shop, 'approved');
+        ActivityLog::record('shop.request.approve', $shop, "Approved OpticShop request {$shop->name}");
+
+        return back()->with('success', "{$shop->name} approved. They have been emailed and can now sign in.");
+    }
+
+    /** Reject a shop request: the owner cannot sign in and gets an email (with the reason, if given). */
+    public function rejectRequest(Request $request, Shop $shop)
+    {
+        $reason = $request->validate(['reason' => 'nullable|string|max:500'])['reason'] ?? null;
+        DB::transaction(function () use ($shop, $reason) {
+            $shop->update(['status' => 'rejected', 'is_active' => false, 'show_in_menu' => false, 'rejection_reason' => $reason, 'reviewed_at' => now()]);
+            $shop->users()->update(['is_active' => false]);
+            $shop->products()->update(['is_active' => false]);
+        });
+        $this->mailShop($shop, 'rejected');
+        ActivityLog::record('shop.request.reject', $shop, "Rejected OpticShop request {$shop->name}");
+
+        return back()->with('success', "{$shop->name} rejected. They have been emailed.");
+    }
+
+    private function mailShop(Shop $shop, string $event): void
+    {
+        $to = $shop->email ?: $shop->users()->value('email');
+        if (! $to) {
+            return;
+        }
+        try {
+            \Illuminate\Support\Facades\Notification::route('mail', $to)->notify(new \App\Notifications\ShopApplication($shop, $event));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Shop email failed: '.$e->getMessage());
+        }
+    }
+
     private function partnerRoleId(): int
     {
         return Role::firstOrCreate(['slug' => 'shop-partner'], ['name' => 'Shop partner', 'permissions' => ['my_products', 'my_orders']])->id;
@@ -129,7 +175,7 @@ class ShopController extends Controller
             'notes' => 'nullable|string|max:2000',
             'logo' => 'nullable|file|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
-        $data['is_active'] = $request->boolean('is_active');
+        $data['is_active'] = $request->boolean('is_active') && ($shop?->status ?? 'approved') === 'approved';
         $data['auto_approve'] = $request->boolean('auto_approve');
         $data['show_in_menu'] = $request->boolean('show_in_menu');
         if ($request->hasFile('logo')) {

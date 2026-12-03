@@ -117,6 +117,8 @@
                                         <span class="flex-1">{{ $s->name }}@if ($s->city)<span class="block text-[11px] text-muted">{{ $s->city }}</span>@endif</span>
                                     </a></li>
                                 @endforeach
+                                <li class="mt-2 border-t border-line pt-2"><a href="{{ route('shops.register') }}" class="block rounded-xl px-3 py-2 text-sm font-semibold text-brand hover:bg-sand">Register your shop</a></li>
+                                <li><a href="{{ route('shops.login') }}" class="block rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink">Shop login</a></li>
                             </ul>
                         </div>
                     </div>
@@ -194,7 +196,9 @@
                     </div>
                 @endif
                 <a href="{{ route('shop', ['sale' => 1]) }}" class="block border-b border-line/70 px-3 py-3.5 font-semibold text-sale">Sale</a>
-                <a href="{{ route('blog.index') }}" class="block px-3 py-3.5 font-semibold">Journal</a>
+                <a href="{{ route('blog.index') }}" class="block border-b border-line/70 px-3 py-3.5 font-semibold">Journal</a>
+                <a href="{{ route('shops.register') }}" class="block px-3 py-3 text-sm font-semibold text-brand">Register your OpticShop</a>
+                <a href="{{ route('shops.login') }}" class="block px-3 py-2 text-sm text-ink-2">Shop login</a>
             </nav>
             <div class="grid grid-cols-2 gap-2 border-t border-line p-4">
                 <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="btn-outline !py-2.5"><x-icon name="user" class="size-4"/> Account</a>
@@ -239,7 +243,9 @@
             </div>
             <div>
                 <p class="mb-4 text-xs font-bold uppercase tracking-[0.24em] text-gold-light">Help</p>
-                <ul class="space-y-2.5 text-sm">@foreach ($menus['footer_help'] ?? [] as $m)<li><a href="{{ $m->url }}" class="link-u hover:text-white">{{ $m->label }}</a></li>@endforeach</ul>
+                <ul class="space-y-2.5 text-sm">@foreach ($menus['footer_help'] ?? [] as $m)<li><a href="{{ $m->url }}" class="link-u hover:text-white">{{ $m->label }}</a></li>@endforeach
+                    <li><a href="{{ route('shops.register') }}" class="link-u hover:text-white">Register your OpticShop</a></li>
+                    <li><a href="{{ route('shops.login') }}" class="link-u hover:text-white">Shop login</a></li></ul>
             </div>
             <div>
                 <p class="mb-4 text-xs font-bold uppercase tracking-[0.24em] text-gold-light">Join the list</p>
