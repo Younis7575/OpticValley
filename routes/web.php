@@ -94,6 +94,12 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [Admin\AuthController::class, 'show'])->name('login');
     Route::post('/login', [Admin\AuthController::class, 'login'])->middleware('throttle:auth');
+    Route::get('/forgot-password', [Admin\PasswordOtpController::class, 'show'])->name('password.request');
+    Route::post('/forgot-password', [Admin\PasswordOtpController::class, 'send'])->middleware('throttle:auth');
+    Route::get('/forgot-password/code', [Admin\PasswordOtpController::class, 'verifyForm'])->name('password.verify');
+    Route::post('/forgot-password/code', [Admin\PasswordOtpController::class, 'verify'])->middleware('throttle:auth');
+    Route::get('/forgot-password/new', [Admin\PasswordOtpController::class, 'resetForm'])->name('password.reset');
+    Route::post('/forgot-password/new', [Admin\PasswordOtpController::class, 'reset'])->middleware('throttle:auth');
     Route::post('/logout', [Admin\AuthController::class, 'logout'])->name('logout');
 
     Route::middleware('admin')->group(function () {

@@ -130,12 +130,11 @@
                 <button class="grid size-10 place-items-center rounded-full hover:bg-sand" @click="search = true; $nextTick(() => $refs.q.focus())" aria-label="Search"><x-icon name="search"/></button>
                 <div class="group relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                     <button type="button" @click="open = !open" :aria-expanded="open" class="grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="OpticShop" title="OpticShop"><x-icon name="store"/></button>
-                    <div :class="open ? '!visible !opacity-100 !translate-y-0' : ''" class="invisible absolute right-0 top-full z-40 w-56 translate-y-2 pt-2 opacity-0 transition duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-                        <div class="rounded-2xl border border-line bg-white p-3 shadow-2xl shadow-ink/10">
-                            <p class="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-widest text-muted">OpticShop</p>
-                            <a href="{{ route('shops.login') }}" class="btn-primary w-full !py-2.5 text-sm">Shop login</a>
-                            <p class="mt-3 text-center text-xs text-muted">Own an optical shop? <a href="{{ route('shops.register') }}" class="font-semibold text-ink underline underline-offset-4">Register your shop</a></p>
-                        </div>
+                    <div :class="open ? '!visible !opacity-100 !translate-y-0' : ''" class="invisible absolute right-0 top-full z-40 w-60 translate-y-2 pt-2 opacity-0 transition duration-300 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                        <ul class="space-y-1 rounded-3xl border border-line bg-white p-4 shadow-2xl shadow-ink/10">
+                            <li><a href="{{ route('shops.login') }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-sand"><x-icon name="user" class="size-4 opacity-60"/> Shop login</a></li>
+                            <li><a href="{{ route('shops.register') }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink"><x-icon name="store" class="size-4 opacity-60"/> Register your shop</a></li>
+                        </ul>
                     </div>
                 </div>
                 <a href="{{ route('account.wishlist') }}" class="hidden size-10 place-items-center rounded-full hover:bg-sand sm:grid" aria-label="Wishlist"><x-icon name="heart"/></a>
