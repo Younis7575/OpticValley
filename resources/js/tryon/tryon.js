@@ -80,6 +80,9 @@ function prepare(img) {
     return out;
 }
 
+// pupils sit a little above the middle of the lens in most frames
+const LENS_ROW = 0.46;
+
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const mul = (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k });
@@ -108,7 +111,12 @@ export function drawGlasses(ctx, lm, img, frame, W, H, mirror) {
     const down = mul(up, -1);
 
     const fw = len3(sub(R, L)) * 1.04 * (frame.scale || 1); // real frame width ≈ head width at the temples
-    const centre = add(mul(add(L, R), 0.5), mul(right, (frame.dx || 0) * fw));
+    // lenses are centred on the pupils (iris landmarks), not on the face contour points, which sit lower
+    const eyeA = lm[468] ? P(468) : P(33), eyeB = lm[473] ? P(473) : P(263);
+    const eyes = mul(add(eyeA, eyeB), 0.5);
+    let centre = mul(add(L, R), 0.5);
+    centre = add(centre, mul(up, (eyes.x - centre.x) * up.x + (eyes.y - centre.y) * up.y + (eyes.z - centre.z) * up.z));
+    centre = add(centre, mul(right, (frame.dx || 0) * fw));
     const ppx = fw / prep.sw;                    // 3D units per overlay pixel
     const imgH = img.naturalHeight;
     // put the overlay's hinge row on the hinge line, then the admin's vertical offset
@@ -118,7 +126,7 @@ export function drawGlasses(ctx, lm, img, frame, W, H, mirror) {
     // bridge sits where the nose bridge is along the hinge line (this is what makes the turned side narrower)
     const t = Math.min(0.75, Math.max(0.25, ((bridge3.x - L.x) * right.x + (bridge3.y - L.y) * right.y + (bridge3.z - L.z) * right.z) / len3(sub(R, L))));
     const hB = add(hL, mul(sub(hR, hL), t));
-    const hy = prep.hingeY * imgH;
+    const hy = LENS_ROW * imgH;               // overlay row that sits on the pupils
     const ay = mul(down, ppx);                    // screen step for one overlay row (x, y only are used)
 
     // temples first, so the front covers their roots
