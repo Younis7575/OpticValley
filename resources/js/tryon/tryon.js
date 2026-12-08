@@ -40,30 +40,6 @@ function loadImg(src) {
     return imgCache.get(src);
 }
 
-/**
- * Draws the frame overlay. Uses the outer eye corners (33/263) and eye centres
- * (iris 468/473 when available, else eye-corner midpoints) for position and roll,
- * and the face edges (234/454) for width. Works for mirrored (selfie) and
- * non-mirrored video because left/right are decided on screen, not by landmark id.
- */
-export function placement(lm, W, H, mirror, frame, imgW, imgH) {
-    const P = (i) => ({ x: (mirror ? 1 - lm[i].x : lm[i].x) * W, y: lm[i].y * H });
-    const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-    let a = P(33), b = P(263);                      // outer eye corners
-    let ca = lm[468] ? P(468) : mid(P(33), P(133));  // eye centres
-    let cb = lm[473] ? P(473) : mid(P(263), P(362));
-    if (a.x > b.x) { [a, b] = [b, a]; [ca, cb] = [cb, ca]; } // a = screen-left eye
-    const faceL = P(234), faceR = P(454);
-    const faceW = Math.hypot(faceR.x - faceL.x, faceR.y - faceL.y);
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);   // always within ±90° → never upside down
-    const centre = mid(ca, cb);
-    const w = faceW * 0.98 * (frame.scale || 1);
-    const h = w * (imgH / imgW);
-    // lens centres sit ~45% down the overlay image
-    const ox = (frame.dx || 0) * w, oy = h * (0.05 + (frame.dy || 0));
-    return { x: centre.x + Math.cos(angle) * ox - Math.sin(angle) * oy, y: centre.y + Math.sin(angle) * ox + Math.cos(angle) * oy, angle, w, h };
-}
-
 // Face outline (MediaPipe FACE_OVAL), used to hide the far temple behind the head.
 const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
 
@@ -104,63 +80,90 @@ function prepare(img) {
     return out;
 }
 
+const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+const mul = (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k });
+const len3 = (a) => Math.hypot(a.x, a.y, a.z) || 1;
+const norm = (a) => mul(a, 1 / len3(a));
+const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+
+/**
+ * Places the frame in 3D from the face landmarks (x, y in pixels, z in the same
+ * scale): the head's right/up/back axes give roll, yaw and pitch. The frame
+ * front is drawn as two halves (hinge→bridge→hinge), so it narrows on the side
+ * that turns away like a real frame, and it shortens when the head tilts down.
+ * Temples run from each hinge back to the ear; the far one is hidden by the face.
+ */
 export function drawGlasses(ctx, lm, img, frame, W, H, mirror) {
-    drawAt(ctx, img, placement(lm, W, H, mirror, frame, img.naturalWidth, img.naturalHeight), lm, W, H, mirror);
-}
-
-/** Draws the two temples from the hinges back to the ears; the far one is hidden behind the face. */
-function drawTemples(ctx, prep, p, lm, W, H, mirror) {
+    const prep = prepare(img);
     const P = (i) => ({ x: (mirror ? 1 - lm[i].x : lm[i].x) * W, y: lm[i].y * H, z: lm[i].z * W });
-    const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
-    const toScreen = (lx, ly) => ({ x: p.x + lx * cos - ly * sin, y: p.y + lx * sin + ly * cos });
-    const hy = -p.h / 2 + prep.hingeY * p.h;
-    const hingeA = toScreen(-p.w / 2, hy), hingeB = toScreen(p.w / 2, hy);
-    // ear anchor: just above the tragus (between face-edge points 127/234 and 356/454)
-    let earA = P(127), earB = P(356), lowA = P(234), lowB = P(454);
-    if (earA.x > earB.x) { [earA, earB] = [earB, earA]; [lowA, lowB] = [lowB, lowA]; }
-    const anchor = (e, l) => ({ x: e.x * 0.6 + l.x * 0.4, y: e.y * 0.6 + l.y * 0.4, z: e.z });
-    const ears = [anchor(earA, lowA), anchor(earB, lowB)];
-    const thick = Math.max(2, p.w * 0.028);
+    let L = P(127), R = P(356);                 // face contour at eye level ≈ hinge positions
+    if (L.x > R.x) [L, R] = [R, L];
+    const top = P(10), chin = P(152), bridge3 = P(168);
+    const right = norm(sub(R, L));
+    let up = sub(top, chin);
+    up = norm(sub(up, mul(right, up.x * right.x + up.y * right.y + up.z * right.z))); // orthogonal to right
+    let back = norm(cross(right, up));
+    if (back.z < 0) back = mul(back, -1);        // MediaPipe: larger z = farther from camera
+    const down = mul(up, -1);
 
-    const faceW = Math.hypot(lowB.x - lowA.x, lowB.y - lowA.y) || 1;
-    const dz = (ears[0].z - ears[1].z) / faceW; // > 0: left ear is farther from the camera
-    const temple = ([h, e]) => {
-        const dx = e.x - h.x, dy = e.y - h.y, len = Math.hypot(dx, dy) || 1;
-        const nx = -dy / len, ny = dx / len;
-        ctx.beginPath();
-        ctx.moveTo(h.x + nx * thick / 2, h.y + ny * thick / 2);
-        ctx.lineTo(e.x + nx * thick * 0.3, e.y + ny * thick * 0.3);
-        ctx.quadraticCurveTo(e.x + dx / len * thick, e.y + dy / len * thick + thick, e.x - nx * thick * 0.3, e.y - ny * thick * 0.3); // bend over the ear
-        ctx.lineTo(h.x - nx * thick / 2, h.y - ny * thick / 2);
-        ctx.closePath();
-        ctx.fill();
-    };
+    const fw = len3(sub(R, L)) * 1.04 * (frame.scale || 1); // real frame width ≈ head width at the temples
+    const centre = add(mul(add(L, R), 0.5), mul(right, (frame.dx || 0) * fw));
+    const ppx = fw / prep.sw;                    // 3D units per overlay pixel
+    const imgH = img.naturalHeight;
+    // put the overlay's hinge row on the hinge line, then the admin's vertical offset
+    const shift = mul(down, (frame.dy || 0) * imgH * ppx);
+    const hL = add(sub(centre, mul(right, fw / 2)), shift);
+    const hR = add(add(centre, mul(right, fw / 2)), shift);
+    // bridge sits where the nose bridge is along the hinge line (this is what makes the turned side narrower)
+    const t = Math.min(0.75, Math.max(0.25, ((bridge3.x - L.x) * right.x + (bridge3.y - L.y) * right.y + (bridge3.z - L.z) * right.z) / len3(sub(R, L))));
+    const hB = add(hL, mul(sub(hR, hL), t));
+    const hy = prep.hingeY * imgH;
+    const ay = mul(down, ppx);                    // screen step for one overlay row (x, y only are used)
+
+    // temples first, so the front covers their roots
+    const ear = (h) => add(add(h, mul(back, fw * 0.6)), mul(down, fw * 0.12));
+    const thick = Math.max(2, fw * 0.026);
+    const faceTurn = (L.z - R.z) / fw;            // > 0: left side farther away
     ctx.fillStyle = prep.color;
-    [[hingeA, ears[0], dz < -0.06], [hingeB, ears[1], dz > 0.06]].forEach(([h, e, near]) => {
+    [[hL, faceTurn < -0.05], [hR, faceTurn > 0.05]].forEach(([h, near]) => {
+        const e = ear(h);
+        const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
+        if (d < thick) return;
+        const nx = -dy / d, ny = dx / d;
         ctx.save();
         if (!near) {
-            // far (or straight-on) temple: only the part beside the head shows; the face hides the rest
             ctx.beginPath();
             ctx.rect(0, 0, W, H);
             FACE_OVAL.forEach((i, k) => { const q = P(i); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
             ctx.closePath();
             ctx.clip('evenodd');
         }
-        temple([h, e]);
+        const tip = add(e, mul(down, fw * 0.08));
+        ctx.beginPath();
+        ctx.moveTo(h.x + nx * thick / 2, h.y + ny * thick / 2);
+        ctx.lineTo(e.x + nx * thick * 0.35, e.y + ny * thick * 0.35);
+        ctx.quadraticCurveTo(e.x + dx / d * thick * 1.5, e.y + dy / d * thick * 1.5, tip.x, tip.y); // curls down behind the ear
+        ctx.lineTo(e.x - nx * thick * 0.35, e.y - ny * thick * 0.35);
+        ctx.lineTo(h.x - nx * thick / 2, h.y - ny * thick / 2);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
     });
-}
 
-function drawAt(ctx, img, p, lm, W, H, mirror) {
-    const prep = prepare(img);
-    // the trimmed front spans the full face width
-    const q = { ...p, h: p.w * img.naturalHeight / prep.sw };
-    if (lm) drawTemples(ctx, prep, q, lm, W, H, mirror);
-    ctx.save();
-    ctx.translate(q.x, q.y);
-    ctx.rotate(q.angle);
-    ctx.drawImage(prep.canvas, -q.w / 2, -q.h / 2, q.w, q.h);
-    ctx.restore();
+    // front: left half maps overlay x∈[0, sw/2] onto hinge→bridge, right half onto bridge→hinge
+    const half = prep.sw / 2;
+    [[hL, hB, 0], [hB, hR, half]].forEach(([a, b, x0]) => {
+        const ax = { x: (b.x - a.x) / half, y: (b.y - a.y) / half };
+        const o = { x: a.x - ax.x * x0 - ay.x * hy, y: a.y - ax.y * x0 - ay.y * hy };
+        ctx.save();
+        ctx.setTransform(ax.x, ax.y, ay.x, ay.y, o.x, o.y);
+        ctx.beginPath();
+        ctx.rect(x0 - 0.5, -1, half + 1, imgH + 2); // tiny overlap hides the seam
+        ctx.clip();
+        ctx.drawImage(prep.canvas, 0, 0, prep.sw, imgH);
+        ctx.restore();
+    });
 }
 
 export function createTryOn({ canvas, video, frames, onStatus }) {
@@ -213,10 +216,10 @@ export function createTryOn({ canvas, video, frames, onStatus }) {
             const res = lm.detectForVideo(video, now);
             if (res.faceLandmarks?.length) {
                 lastSeen = now;
-                const p = placement(res.faceLandmarks[0], W, H, mirror, frame, img.naturalWidth, img.naturalHeight);
-                // light smoothing removes jitter without feeling laggy
-                smooth = smooth ? { x: ema(smooth.x, p.x, 0.6), y: ema(smooth.y, p.y, 0.6), w: ema(smooth.w, p.w, 0.5), h: ema(smooth.h, p.h, 0.5), angle: ema(smooth.angle, p.angle, 0.6) } : p;
-                drawAt(ctx, img, smooth, res.faceLandmarks[0], W, H, mirror);
+                const cur = res.faceLandmarks[0];
+                // light smoothing of the landmarks removes jitter without feeling laggy
+                smooth = smooth ? cur.map((q, i) => ({ x: ema(smooth[i].x, q.x, 0.55), y: ema(smooth[i].y, q.y, 0.55), z: ema(smooth[i].z, q.z, 0.45) })) : cur.map((q) => ({ x: q.x, y: q.y, z: q.z }));
+                drawGlasses(ctx, smooth, img, frame, W, H, mirror);
                 setStatus('live');
             } else {
                 smooth = null;
