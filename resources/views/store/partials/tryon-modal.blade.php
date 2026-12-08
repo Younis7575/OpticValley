@@ -3,7 +3,7 @@
 @if ($tryFrames->isNotEmpty())
 <div x-data="tryOnModal({{ Js::from($tryFrames) }})" @tryon:open.window="open($event.detail?.id)" @keydown.escape.window="if (show) close()">
     <div x-cloak x-show="show" x-transition.opacity class="fixed inset-0 z-[70] flex items-end justify-center bg-[#0e0d0c]/80 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="tryon-title">
-        <div x-show="show" x-transition:enter="transition duration-300" x-transition:enter-start="translate-y-6 opacity-0" class="relative flex max-h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-white sm:rounded-[1.75rem]" @click.outside="close()">
+        <div x-show="show" x-transition:enter="transition duration-300" x-transition:enter-start="translate-y-6 opacity-0" class="relative flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-white sm:h-[min(760px,92dvh)] sm:rounded-[1.75rem]" @click.outside="close()">
             <div class="flex items-center justify-between border-b border-line px-5 py-4">
                 <div>
                     <p id="tryon-title" class="font-display text-xl">Virtual Try-On</p>
@@ -12,10 +12,10 @@
                 <button type="button" @click="close()" class="grid size-10 place-items-center rounded-full hover:bg-sand" aria-label="Close virtual try-on"><x-icon name="x"/></button>
             </div>
 
-            <div class="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[1fr_260px]">
-                <div class="relative grid min-h-[320px] place-items-center bg-[#101113] md:min-h-[520px]">
+            <div class="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[1fr_260px]">
+                <div class="relative grid h-[52dvh] shrink-0 place-items-center overflow-hidden bg-[#101113] md:h-full">
                     {{-- Intro / consent --}}
-                    <div x-show="state === 'intro'" class="max-w-md px-6 py-10 text-center text-white">
+                    <div x-show="state === 'intro'" class="max-h-full max-w-md overflow-y-auto px-6 py-10 text-center text-white">
                         <span class="mx-auto grid size-16 place-items-center rounded-full border border-[#b8914f]/50 text-[#e8d3a2]"><x-icon name="eye" class="size-7"/></span>
                         <h2 class="mt-5 text-3xl">See it on you</h2>
                         <p class="mt-3 text-sm leading-relaxed text-white/65">We use your camera only to place the frame on your face. Everything is processed <strong class="text-white">on your device</strong> — no video, photo or face data is uploaded or stored. The face-tracking model is downloaded from Google's MediaPipe servers.</p>
@@ -29,7 +29,7 @@
                         <p class="mt-5 text-[11px] text-white/40">Preview only — fit and size may differ slightly from the real frame.</p>
                     </div>
                     <video x-ref="video" playsinline muted class="hidden"></video>
-                    <canvas x-ref="canvas" x-show="state !== 'intro'" class="max-h-[70vh] w-full object-contain"></canvas>
+                    <canvas x-ref="canvas" x-show="state !== 'intro'" class="size-full object-contain"></canvas>
                     <div x-show="state === 'loading' || state === 'noface' || state === 'error'" class="absolute inset-x-4 bottom-4 rounded-2xl px-4 py-3 text-center text-sm"
                          :class="state === 'error' ? 'bg-sale text-white' : 'bg-white/90 text-ink'" role="status" aria-live="polite">
                         <p x-text="message"></p>
@@ -43,7 +43,7 @@
                     </div>
                 </div>
 
-                <div class="flex flex-col gap-4 p-5">
+                <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5 md:h-full">
                     <p class="label !mb-0">Choose a frame</p>
                     <div class="grid grid-cols-3 gap-2 md:grid-cols-2">
                         <template x-for="f in frames" :key="f.id">
