@@ -64,15 +64,102 @@ export function placement(lm, W, H, mirror, frame, imgW, imgH) {
     return { x: centre.x + Math.cos(angle) * ox - Math.sin(angle) * oy, y: centre.y + Math.sin(angle) * ox + Math.cos(angle) * oy, angle, w, h };
 }
 
-function drawGlasses(ctx, lm, img, frame, W, H, mirror) {
-    drawAt(ctx, img, placement(lm, W, H, mirror, frame, img.naturalWidth, img.naturalHeight));
+// Face outline (MediaPipe FACE_OVAL), used to hide the far temple behind the head.
+const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+
+/**
+ * Prepares an overlay once: trims thin leg strokes that stick out sideways in
+ * product photos (only the front of the frame is kept), finds the hinge height
+ * and samples the frame colour for the drawn temples.
+ */
+const prepCache = new WeakMap();
+function prepare(img) {
+    if (prepCache.has(img)) return prepCache.get(img);
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    let out = { canvas: img, sx: 0, sw: W, hingeY: 0.32, color: 'rgba(30,30,30,0.95)' };
+    try {
+        const d = g.getImageData(0, 0, W, H).data;
+        const col = new Array(W).fill(0);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 140) col[x]++;
+        const max = Math.max(...col) || 1;
+        let L = 0, R = W - 1;
+        while (L < W / 3 && col[L] < max * 0.12) L++;
+        while (R > W * 2 / 3 && col[R] < max * 0.12) R--;
+        // hinge = topmost solid row near the outer edges
+        const edgeTop = (x0, x1) => { for (let y = 0; y < H; y++) for (let x = x0; x <= x1; x++) if (d[(y * W + x) * 4 + 3] > 140) return y; return H * 0.3; };
+        const bw = Math.max(2, Math.round((R - L) * 0.04));
+        const hingeY = (edgeTop(L, L + bw) + edgeTop(R - bw, R)) / 2 / H + 0.06;
+        let r = 0, gg = 0, b = 0, n = 0;
+        for (let y = 0; y < H; y++) for (const x0 of [L, R - bw]) for (let x = x0; x < x0 + bw; x++) {
+            const i = (y * W + x) * 4; if (d[i + 3] > 200) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+        }
+        const t = document.createElement('canvas'); t.width = R - L + 1; t.height = H;
+        t.getContext('2d').drawImage(img, L, 0, R - L + 1, H, 0, 0, R - L + 1, H);
+        out = { canvas: t, sx: L, sw: R - L + 1, hingeY: Math.min(0.6, Math.max(0.1, hingeY)), color: n ? `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})` : out.color };
+    } catch { /* cross-origin image: draw as is */ }
+    prepCache.set(img, out);
+    return out;
 }
 
-function drawAt(ctx, img, p) {
+export function drawGlasses(ctx, lm, img, frame, W, H, mirror) {
+    drawAt(ctx, img, placement(lm, W, H, mirror, frame, img.naturalWidth, img.naturalHeight), lm, W, H, mirror);
+}
+
+/** Draws the two temples from the hinges back to the ears; the far one is hidden behind the face. */
+function drawTemples(ctx, prep, p, lm, W, H, mirror) {
+    const P = (i) => ({ x: (mirror ? 1 - lm[i].x : lm[i].x) * W, y: lm[i].y * H, z: lm[i].z * W });
+    const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+    const toScreen = (lx, ly) => ({ x: p.x + lx * cos - ly * sin, y: p.y + lx * sin + ly * cos });
+    const hy = -p.h / 2 + prep.hingeY * p.h;
+    const hingeA = toScreen(-p.w / 2, hy), hingeB = toScreen(p.w / 2, hy);
+    // ear anchor: just above the tragus (between face-edge points 127/234 and 356/454)
+    let earA = P(127), earB = P(356), lowA = P(234), lowB = P(454);
+    if (earA.x > earB.x) { [earA, earB] = [earB, earA]; [lowA, lowB] = [lowB, lowA]; }
+    const anchor = (e, l) => ({ x: e.x * 0.6 + l.x * 0.4, y: e.y * 0.6 + l.y * 0.4, z: e.z });
+    const ears = [anchor(earA, lowA), anchor(earB, lowB)];
+    const thick = Math.max(2, p.w * 0.028);
+
+    const faceW = Math.hypot(lowB.x - lowA.x, lowB.y - lowA.y) || 1;
+    const dz = (ears[0].z - ears[1].z) / faceW; // > 0: left ear is farther from the camera
+    const temple = ([h, e]) => {
+        const dx = e.x - h.x, dy = e.y - h.y, len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        ctx.beginPath();
+        ctx.moveTo(h.x + nx * thick / 2, h.y + ny * thick / 2);
+        ctx.lineTo(e.x + nx * thick * 0.3, e.y + ny * thick * 0.3);
+        ctx.quadraticCurveTo(e.x + dx / len * thick, e.y + dy / len * thick + thick, e.x - nx * thick * 0.3, e.y - ny * thick * 0.3); // bend over the ear
+        ctx.lineTo(h.x - nx * thick / 2, h.y - ny * thick / 2);
+        ctx.closePath();
+        ctx.fill();
+    };
+    ctx.fillStyle = prep.color;
+    [[hingeA, ears[0], dz < -0.06], [hingeB, ears[1], dz > 0.06]].forEach(([h, e, near]) => {
+        ctx.save();
+        if (!near) {
+            // far (or straight-on) temple: only the part beside the head shows; the face hides the rest
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            FACE_OVAL.forEach((i, k) => { const q = P(i); k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+            ctx.closePath();
+            ctx.clip('evenodd');
+        }
+        temple([h, e]);
+        ctx.restore();
+    });
+}
+
+function drawAt(ctx, img, p, lm, W, H, mirror) {
+    const prep = prepare(img);
+    // the trimmed front spans the full face width
+    const q = { ...p, h: p.w * img.naturalHeight / prep.sw };
+    if (lm) drawTemples(ctx, prep, q, lm, W, H, mirror);
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.angle);
-    ctx.drawImage(img, -p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.translate(q.x, q.y);
+    ctx.rotate(q.angle);
+    ctx.drawImage(prep.canvas, -q.w / 2, -q.h / 2, q.w, q.h);
     ctx.restore();
 }
 
@@ -129,7 +216,7 @@ export function createTryOn({ canvas, video, frames, onStatus }) {
                 const p = placement(res.faceLandmarks[0], W, H, mirror, frame, img.naturalWidth, img.naturalHeight);
                 // light smoothing removes jitter without feeling laggy
                 smooth = smooth ? { x: ema(smooth.x, p.x, 0.6), y: ema(smooth.y, p.y, 0.6), w: ema(smooth.w, p.w, 0.5), h: ema(smooth.h, p.h, 0.5), angle: ema(smooth.angle, p.angle, 0.6) } : p;
-                drawAt(ctx, img, smooth);
+                drawAt(ctx, img, smooth, res.faceLandmarks[0], W, H, mirror);
                 setStatus('live');
             } else {
                 smooth = null;

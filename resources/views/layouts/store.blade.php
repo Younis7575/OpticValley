@@ -69,6 +69,11 @@
                         return (object) ['label' => $m->label, 'url' => $m->url, 'cat' => str_contains($m->url, '/category/') ? $catBySlug->get($slug) : null, 'group' => $group, 'sale' => str_contains($m->url, 'sale=1')];
                     });
                 @endphp
+                @php
+                    $isShopAuth = fn ($i) => (bool) preg_match('#/admin(/login)?/?$|/shops/(login|register)#', parse_url($i->url, PHP_URL_PATH) ?? '');
+                    $authItems = $headerItems->filter($isShopAuth);
+                    $headerItems = $headerItems->reject($isShopAuth);
+                @endphp
                 @foreach ($headerItems as $item)
                     @php $cat = $item->cat; @endphp
                     <div class="group relative flex h-full items-center">
@@ -123,6 +128,19 @@
                         </div>
                     </div>
                 @endif
+                @foreach ($authItems as $item)
+                    <div class="group relative flex h-full items-center">
+                        <a href="{{ route('shops.login') }}" class="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold text-ink-2 transition hover:text-ink">
+                            {{ $item->label }} <x-icon name="chevron-down" class="size-3.5 opacity-50 transition group-hover:rotate-180"/>
+                        </a>
+                        <div class="invisible absolute left-1/2 top-full w-60 -translate-x-1/2 translate-y-2 opacity-0 transition duration-300 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                            <ul class="space-y-1 rounded-3xl border border-line bg-white p-4 shadow-2xl shadow-ink/10">
+                                <li><a href="{{ route('shops.login') }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-sand"><x-icon name="user" class="size-4 opacity-60"/> Shop login</a></li>
+                                <li><a href="{{ route('shops.register') }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-ink-2 hover:bg-sand hover:text-ink"><x-icon name="store" class="size-4 opacity-60"/> Register your shop</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                @endforeach
 
             </nav>
 
