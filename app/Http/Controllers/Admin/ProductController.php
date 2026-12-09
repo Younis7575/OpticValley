@@ -144,7 +144,7 @@ class ProductController extends Controller
 
     private function payload(ProductRequest $request, ?Product $product = null): array
     {
-        $data = $request->safe()->except(['images', 'variants', 'extra_categories', 'spec_keys', 'spec_values', 'image_order', 'image_alt', 'tryon_overlay_file']);
+        $data = $request->safe()->except(['images', 'variants', 'extra_categories', 'spec_keys', 'spec_values', 'image_order', 'image_alt', 'tryon_overlay_file', 'details']);
         $data['slug'] = Str::slug($data['slug'] ?: $data['name']);
         $data['description'] = Html::clean($data['description'] ?? '');
         $specs = [];
@@ -154,6 +154,25 @@ class ProductController extends Controller
             }
         }
         $data['specifications'] = $specs ?: null;
+        $data['product_type'] = $data['product_type'] ?? $product?->product_type ?? 'eyewear';
+        // keep only the proforma fields of the chosen product type, cleaned
+        $details = [];
+        foreach (Product::PROFORMA[$data['product_type']] as $key => $f) {
+            $v = $request->input("details.$key");
+            if ($f[1] === 'multi') {
+                $v = array_values(array_intersect((array) $v, $f[2]));
+            } elseif ($f[1] === 'select') {
+                $v = in_array($v, $f[2], true) ? $v : null;
+            } elseif ($f[1] === 'date') {
+                $v = $v && strtotime((string) $v) ? date('Y-m-d', strtotime((string) $v)) : null;
+            } else {
+                $v = is_scalar($v) ? mb_substr(trim((string) $v), 0, 120) : null;
+            }
+            if ($v !== null && $v !== '' && $v !== []) {
+                $details[$key] = $v;
+            }
+        }
+        $data['details'] = $details ?: null;
         foreach (['tryon_scale' => 1, 'tryon_offset_x' => 0, 'tryon_offset_y' => 0] as $k => $def) {
             $data[$k] = (float) ($data[$k] ?? $def);
         }

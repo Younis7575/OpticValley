@@ -8,7 +8,7 @@
     $specs = collect(old('spec_keys') ? array_combine(old('spec_keys'), old('spec_values')) : ($product->specifications ?? []))->map(fn ($v, $k) => ['k' => $k, 'v' => $v])->values();
     $variants = old('variants', $product->variants->map->only(['id', 'name', 'color_hex', 'sku', 'price_adjustment', 'stock'])->all());
 @endphp
-<form method="POST" enctype="multipart/form-data" action="{{ $product->exists ? route('admin.products.update', $product) : route('admin.products.store') }}" class="grid gap-6 xl:grid-cols-[1fr_340px]">
+<form method="POST" enctype="multipart/form-data" action="{{ $product->exists ? route('admin.products.update', $product) : route('admin.products.store') }}" class="grid gap-6 xl:grid-cols-[1fr_340px]" x-data="{ ptype: @js(old('product_type', $product->product_type ?? 'eyewear')) }">
     @csrf @if ($product->exists) @method('PUT') @endif
     <div class="space-y-6">
         <section class="a-card space-y-4 p-6" x-data="slugger(@js(old('slug', $product->slug)), {{ $product->exists ? 'true' : 'false' }})">
@@ -17,6 +17,16 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div><label class="a-label" for="f_slug">URL slug</label><input id="f_slug" name="slug" x-model="slug" @input="locked = true" class="a-input"><p class="a-help">{{ url('/product') }}/<span x-text="slug"></span></p></div>
                 <x-admin.field name="sku" label="SKU" :value="$product->sku" required/>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="a-label" for="f_ptype">Product type</label>
+                    <select id="f_ptype" name="product_type" x-model="ptype" class="a-input">
+                        @foreach (\App\Models\Product::TYPES as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach
+                    </select>
+                    <p class="a-help">Decides which product details (proforma) are asked below.</p>
+                </div>
+                <x-admin.field name="model_number" label="Model / model number" :value="$product->model_number" placeholder="e.g. RB3025, Air Optix Colors"/>
             </div>
             <x-admin.field name="short_description" type="textarea" rows="2" label="Short description" :value="$product->short_description" help="Shown near the price and in search results (max 500 characters)."/>
             <x-admin.richtext name="description" label="Full description" :value="$product->description"/>
@@ -73,17 +83,52 @@
             </div>
         </section>
 
-        <section class="a-card space-y-4 p-6">
-            <h2 class="font-bold">Frame attributes</h2>
+        <section class="a-card space-y-5 p-6">
+            <div><h2 class="font-bold">Product details</h2><p class="text-xs text-muted" x-text="{ eyewear: 'Frame, size and lens details for eyeglasses and sunglasses.', contact_lens: 'Power, curve and pack details for contact lenses.', accessory: 'Type, material and pack details for accessories.' }[ptype]"></p></div>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <x-admin.field name="gender" type="select" label="Gender" :value="$product->gender" :options="\App\Models\Product::GENDERS"/>
-                <div><label class="a-label">Frame shape</label><input name="frame_shape" list="shapes" value="{{ old('frame_shape', $product->frame_shape) }}" class="a-input"><datalist id="shapes">@foreach (\App\Models\Product::SHAPES as $s)<option value="{{ $s }}">@endforeach</datalist></div>
-                <x-admin.field name="frame_type" type="select" label="Frame type" :value="$product->frame_type" :options="collect(['' => '— Select —'])->union(\App\Models\Product::FRAME_TYPES)"/>
-                <div><label class="a-label">Frame material</label><input name="frame_material" list="materials" value="{{ old('frame_material', $product->frame_material) }}" class="a-input"><datalist id="materials">@foreach (\App\Models\Product::MATERIALS as $s)<option value="{{ $s }}">@endforeach</datalist></div>
-                <div><label class="a-label">Frame colour</label><input name="frame_color" list="colors" value="{{ old('frame_color', $product->frame_color) }}" class="a-input"><datalist id="colors">@foreach (array_keys(\App\Support\FrameArt::COLORS) as $s)<option value="{{ $s }}">@endforeach</datalist></div>
-                <x-admin.field name="frame_size" label="Frame size" :value="$product->frame_size" placeholder="e.g. Medium (52-18-140)"/>
-                <x-admin.field name="lens_info" label="Lens information" :value="$product->lens_info" placeholder="e.g. UV400 polarised"/>
             </div>
+
+            <div x-show="ptype === 'eyewear'" class="space-y-4">
+                <p class="a-label !mb-0">Frame</p>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <x-admin.field name="frame_type" type="select" label="Frame type" :value="$product->frame_type" :options="collect(['' => '— Select —'])->union(\App\Models\Product::FRAME_TYPES)"/>
+                    <div><label class="a-label">Frame shape</label><input name="frame_shape" list="shapes" value="{{ old('frame_shape', $product->frame_shape) }}" class="a-input"><datalist id="shapes">@foreach (\App\Models\Product::SHAPES as $s)<option value="{{ $s }}">@endforeach</datalist></div>
+                    <div><label class="a-label">Frame material</label><input name="frame_material" list="materials" value="{{ old('frame_material', $product->frame_material) }}" class="a-input"><datalist id="materials">@foreach (\App\Models\Product::MATERIALS as $s)<option value="{{ $s }}">@endforeach</datalist></div>
+                    <div><label class="a-label">Frame colour</label><input name="frame_color" list="colors" value="{{ old('frame_color', $product->frame_color) }}" class="a-input"><datalist id="colors">@foreach (array_keys(\App\Support\FrameArt::COLORS) as $s)<option value="{{ $s }}">@endforeach</datalist></div>
+                    <x-admin.field name="frame_size" label="Frame size" :value="$product->frame_size" placeholder="e.g. Medium"/>
+                    <x-admin.field name="lens_info" label="Lens note (optional)" :value="$product->lens_info" placeholder="e.g. UV400 polarised"/>
+                </div>
+            </div>
+
+            @foreach (\App\Models\Product::PROFORMA as $type => $fields)
+                <div x-show="ptype === '{{ $type }}'" class="space-y-4">
+                    <p class="a-label !mb-0">{{ ['eyewear' => 'Dimensions & lenses', 'contact_lens' => 'Contact lens details', 'accessory' => 'Accessory details'][$type] }}</p>
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($fields as $key => [$label, $kind, $opt])
+                            @php $val = old("details.$key", ($product->product_type ?? 'eyewear') === $type ? ($product->details[$key] ?? null) : null); $unit = $fields[$key][3] ?? null; @endphp
+                            @if ($kind === 'multi')
+                                <div class="sm:col-span-2 lg:col-span-3">
+                                    <p class="a-label">{{ $label }}</p>
+                                    <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                        @foreach ($opt as $o)<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="details[{{ $key }}][]" value="{{ $o }}" @checked(in_array($o, (array) $val, true)) :disabled="ptype !== '{{ $type }}'"> {{ $o }}</label>@endforeach
+                                    </div>
+                                </div>
+                            @else
+                                <div>
+                                    <label class="a-label" for="d_{{ $type }}_{{ $key }}">{{ $label }}@if ($unit) <span class="font-normal normal-case text-muted">({{ $unit }})</span>@endif</label>
+                                    @if ($kind === 'select')
+                                        <select id="d_{{ $type }}_{{ $key }}" name="details[{{ $key }}]" class="a-input" :disabled="ptype !== '{{ $type }}'"><option value="">— Select —</option>@foreach ($opt as $o)<option @selected($val === $o)>{{ $o }}</option>@endforeach</select>
+                                    @else
+                                        <input id="d_{{ $type }}_{{ $key }}" name="details[{{ $key }}]" type="{{ $kind === 'number' ? 'number' : ($kind === 'date' ? 'date' : 'text') }}" @if ($kind === 'number') step="any" min="0" @endif value="{{ $val }}" placeholder="{{ is_string($opt) ? $opt : '' }}" class="a-input" :disabled="ptype !== '{{ $type }}'">
+                                    @endif
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+
             <div x-data="repeater({{ Js::from($specs->map(fn ($s) => $s + ['_k' => uniqid()])) }})">
                 <div class="flex items-center justify-between"><p class="a-label !mb-0">Extra specifications</p><button type="button" @click="add({ k: '', v: '' })" class="text-xs font-semibold text-brand">+ Add row</button></div>
                 <div class="mt-2 space-y-2">
@@ -94,7 +139,7 @@
             </div>
         </section>
 
-        <section class="a-card space-y-4 p-6" x-data="{ prev: @js($product->tryon_overlay ? \App\Support\Media::url($product->tryon_overlay) : null) }">
+        <section x-show="ptype === 'eyewear'" class="a-card space-y-4 p-6" x-data="{ prev: @js($product->tryon_overlay ? \App\Support\Media::url($product->tryon_overlay) : null) }">
             <div><h2 class="font-bold">Virtual Try-On</h2><p class="text-xs text-muted">Upload a front-view PNG/WebP of this exact frame with a transparent background and see-through lenses. If you skip it, one is made automatically from the main product photo when you save.</p></div>
             <x-admin.toggle name="tryon_enabled" label="Enable Virtual Try-On for this frame" :checked="$product->tryon_enabled"/>
             <div class="grid gap-4 sm:grid-cols-[200px_1fr]">

@@ -98,16 +98,16 @@
                 <div><p class="eyebrow mb-3">Shop by collection</p><h2 class="text-4xl md:text-[3.2rem]" data-gsap="words">Find your next pair.</h2></div>
                 <a href="{{ route('shop') }}" class="hidden text-sm font-semibold sm:inline-flex sm:items-center sm:gap-2">All {{ $stats['products'] }} frames <x-icon name="arrow-right" class="size-4"/></a>
             </div>
-            <div class="grid grid-cols-2 gap-4 {{ ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'][$collections->count()] ?? 'md:grid-cols-4' }} md:gap-5" data-gsap="stagger">
+            <div class="grid grid-cols-2 gap-4 {{ ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-4'][$collections->count()] ?? 'md:grid-cols-3 lg:grid-cols-5' }} md:gap-5" data-gsap="stagger">
                 @foreach ($collections as $c)
                     <a href="{{ $c->url }}" class="lux-card group relative flex aspect-[4/5] flex-col justify-between overflow-hidden p-5 md:p-6">
                         <span class="pointer-events-none absolute -right-16 -top-16 size-44 rounded-full bg-[radial-gradient(circle,rgba(232,211,162,.45),transparent_70%)] opacity-0 transition duration-700 group-hover:opacity-100"></span>
                         <span class="absolute bottom-5 left-6 font-display text-[4.5rem] leading-none text-[#151515]/[.04]">0{{ $loop->iteration }}</span>
                         <div class="flex items-start justify-between">
-                            <div><h3 class="text-2xl md:text-[1.7rem]">{{ $c->name }}</h3><p class="mt-1 text-xs text-muted">{{ $c->count }} {{ \Illuminate\Support\Str::plural('style', $c->count) }}</p></div>
+                            <div><h3 class="text-2xl md:text-[1.7rem]">{{ $c->name }}</h3><p class="mt-1 text-xs text-muted">{{ $c->count }} {{ \Illuminate\Support\Str::plural($c->unit ?? 'style', $c->count) }}</p></div>
                             <span class="grid size-10 place-items-center rounded-full border border-[#ecebe7] transition group-hover:border-[#151515] group-hover:bg-[#151515] group-hover:text-[#e8d3a2]"><x-icon name="arrow-right" class="size-4 -rotate-45 transition group-hover:rotate-0"/></span>
                         </div>
-                        @if ($c->image)<img src="{{ $c->image }}" alt="{{ $c->name }} eyewear" loading="lazy" class="ov-soft relative mx-auto w-[92%] transition duration-700 group-hover:-translate-y-2 group-hover:scale-105">@endif
+                        @if ($c->image)<img src="{{ $c->image }}" alt="{{ $c->name }}" loading="lazy" class="ov-soft relative mx-auto w-[92%] transition duration-700 group-hover:-translate-y-2 group-hover:scale-105">@endif
                     </a>
                 @endforeach
             </div>

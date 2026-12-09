@@ -61,6 +61,10 @@ class ProductRequest extends FormRequest
             'tryon_scale' => 'nullable|numeric|between:0.5,2',
             'tryon_offset_x' => 'nullable|numeric|between:-0.5,0.5',
             'tryon_offset_y' => 'nullable|numeric|between:-0.5,0.5',
+            'product_type' => ['nullable', Rule::in(array_keys(Product::TYPES))],
+            'model_number' => 'nullable|string|max:80',
+            'details' => 'nullable|array',
+            'details.*' => 'nullable',
             'spec_keys' => 'nullable|array',
             'spec_values' => 'nullable|array',
         ];

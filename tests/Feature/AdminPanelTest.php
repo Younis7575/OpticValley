@@ -249,4 +249,19 @@ class AdminPanelTest extends TestCase
         $this->get('/category/sun-test')->assertOk()->assertSee('Linked Brand');
         $this->get('/category/eye-test')->assertOk()->assertDontSee('Linked Brand');
     }
+
+    public function test_contact_lens_proforma_is_saved_and_shown(): void
+    {
+        $this->seedStore();
+        $this->actingAs($this->admin())->post('/admin/products', [
+            'name' => 'Air Optix Colors', 'sku' => 'AOC-1', 'price' => 4500, 'stock' => 10, 'low_stock_threshold' => 1, 'gender' => 'unisex', 'is_active' => 1,
+            'product_type' => 'contact_lens', 'model_number' => 'AOC',
+            'details' => ['lens_category' => 'Colour', 'replacement' => 'Monthly', 'base_curve' => '8.6', 'diameter' => '14.2', 'water_content' => '33', 'pack_size' => '2 lenses', 'eye_size' => '52', 'lens_category_bad' => 'x'],
+        ])->assertRedirect();
+        $p = \App\Models\Product::where('sku', 'AOC-1')->firstOrFail();
+        $this->assertSame('contact_lens', $p->product_type);
+        $this->assertSame('Colour', $p->details['lens_category']);
+        $this->assertArrayNotHasKey('eye_size', $p->details); // eyewear field dropped
+        $this->get(route('product.show', $p))->assertSee('Base curve (BC)')->assertSee('8.6 mm')->assertSee('33%')->assertSee('AOC');
+    }
 }

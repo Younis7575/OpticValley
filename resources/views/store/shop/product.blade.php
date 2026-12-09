@@ -245,6 +245,10 @@
                 <div x-show="open" x-collapse class="pb-6">
                     <dl class="grid grid-cols-2 gap-x-6 text-sm">
                         @foreach (array_filter(array_merge([
+                            'Brand' => $product->brand?->name,
+                            'Model' => $product->model_number,
+                            'SKU' => $product->sku,
+                        ], ($product->product_type ?? 'eyewear') === 'eyewear' ? [
                             'Frame shape' => $product->frame_shape ? ucwords(str_replace('-', ' ', $product->frame_shape)) : null,
                             'Frame type' => \App\Models\Product::FRAME_TYPES[$product->frame_type] ?? null,
                             'Frame material' => $product->frame_material ? ucwords($product->frame_material) : null,
@@ -252,7 +256,7 @@
                             'Frame size' => $product->frame_size,
                             'Lens' => $product->lens_info,
                             'Gender' => \App\Models\Product::GENDERS[$product->gender] ?? null,
-                        ], $product->specifications ?? [])) as $k => $v)
+                        ] : [], $product->detailRows(), $product->specifications ?? [])) as $k => $v)
                             <div class="flex justify-between gap-3 border-b border-line/70 py-2.5"><dt class="text-muted">{{ $k }}</dt><dd class="text-right font-semibold">{{ $v }}</dd></div>
                         @endforeach
                     </dl>

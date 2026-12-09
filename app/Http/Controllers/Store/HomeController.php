@@ -42,25 +42,25 @@ class HomeController extends Controller
                 'brands' => Brand::active()->has('products')->count(),
                 'from' => (float) Product::active()->min('price'),
             ],
+            // Front-page catalogue: the store's main departments plus the partner optical shops.
             'collections' => collect([
-                ['Men', route('shop', ['gender' => ['men']]), Product::active()->where('gender', 'men')],
-                ['Women', route('shop', ['gender' => ['women']]), Product::active()->where('gender', 'women')],
-                ['Kids', route('category.show', 'kids-eyeglasses'), Product::active()->where('gender', 'kids')],
                 ['Eyeglasses', route('category.show', 'eyeglasses'), ($c = Category::where('slug', 'eyeglasses')->first()) ? Product::active()->inCategory($c) : null],
                 ['Sunglasses', route('category.show', 'sunglasses'), ($c = Category::where('slug', 'sunglasses')->first()) ? Product::active()->inCategory($c) : null],
-                ['Blue Light', route('category.show', 'blue-light-blocking-glasses'), ($c = Category::where('slug', 'blue-light-blocking-glasses')->first()) ? Product::active()->inCategory($c) : null],
                 ['Contact Lenses', route('category.show', 'contact-lenses'), ($c = Category::where('slug', 'contact-lenses')->first()) ? Product::active()->inCategory($c) : null],
+                ['Optical Shops', route('shop', ['shop' => 'all']), Product::active()->whereHas('shop', fn ($s) => $s->where('is_active', true)), 'shops'],
+                ['Accessories', route('category.show', 'accessories'), ($c = Category::where('slug', 'accessories')->first()) ? Product::active()->inCategory($c) : null],
             ])->map(function ($c) use (&$usedSamples) {
                 if (! $c[2]) {
                     return null;
                 }
-                $count = (clone $c[2])->count();
-                $sample = $count ? (clone $c[2])->with('primaryImage')->whereNotIn('id', $usedSamples)->orderByDesc('is_featured')->orderByDesc('tryon_enabled')->first() : null;
+                $isShops = ($c[3] ?? null) === 'shops';
+                $count = $isShops ? \App\Models\Shop::where('is_active', true)->where('status', 'approved')->count() : (clone $c[2])->count();
+                $sample = (clone $c[2])->with('primaryImage')->whereNotIn('id', $usedSamples)->orderByDesc('is_featured')->orderByDesc('tryon_enabled')->first();
                 if ($sample) {
                     $usedSamples[] = $sample->id;
                 }
 
-                return $count ? (object) ['name' => $c[0], 'url' => $c[1], 'count' => $count, 'image' => $sample?->image_url] : null;
+                return $count ? (object) ['name' => $c[0], 'url' => $c[1], 'count' => $count, 'unit' => $isShops ? 'shop' : 'style', 'image' => $sample?->image_url] : null;
             })->filter()->values(),
             'tryOnFrames' => Product::active()->where('tryon_enabled', true)->whereNotNull('tryon_overlay')->with(['images', 'brand'])->take(4)->get(),
             'lensOptions' => \App\Models\LensOption::active()->get(),
