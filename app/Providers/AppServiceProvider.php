@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth', fn (Request $r) => Limit::perMinute(8)->by($r->ip()));
         RateLimiter::for('forms', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
+        RateLimiter::for('shop-register', fn (Request $r) => [Limit::perMinute(30)->by($r->ip()), Limit::perHour(120)->by($r->ip())]);
         RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(6)->by($r->ip()));
 
         View::composer('layouts.store', function ($view) {

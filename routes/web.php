@@ -49,7 +49,7 @@ Route::post('/contact', [PageController::class, 'contactSend'])->middleware('thr
 Route::post('/newsletter', [PageController::class, 'newsletter'])->middleware('throttle:forms')->name('newsletter');
 // OpticShops: public sign-up (reviewed by admin) and sign-in
 Route::get('/shops/register', [\App\Http\Controllers\Store\ShopRegistrationController::class, 'create'])->name('shops.register');
-Route::post('/shops/register', [\App\Http\Controllers\Store\ShopRegistrationController::class, 'store'])->middleware('throttle:forms');
+Route::post('/shops/register', [\App\Http\Controllers\Store\ShopRegistrationController::class, 'store'])->middleware('throttle:shop-register');
 Route::redirect('/shops/login', '/admin/login')->name('shops.login');
 Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [PageController::class, 'robots']);
