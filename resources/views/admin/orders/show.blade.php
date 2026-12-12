@@ -27,7 +27,7 @@
                         @if ($item->prescription)
                             <div class="mt-2 overflow-x-auto rounded-lg bg-paper p-3 text-xs">
                                 <table class="w-full text-center"><thead><tr class="text-muted"><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th></tr></thead><tbody>
-                                    @foreach (['od' => 'OD (R)', 'os' => 'OS (L)'] as $eye => $lbl)<tr><th class="text-left">{{ $lbl }}</th>@foreach (['sph', 'cyl', 'axis', 'add'] as $f)<td>{{ $item->prescription[$eye.'_'.$f] ?? '—' }}</td>@endforeach</tr>@endforeach
+                                    @foreach (['od' => 'OD (R)', 'os' => 'OS (L)'] as $eye => $lbl)<tr><th class="text-left">{{ $lbl }}</th>@foreach (['sph', 'cyl', 'axis', 'add'] as $f)<td>{{ $f === 'axis' ? ($item->prescription[$eye.'_'.$f] ?? '—') : rx_power($item->prescription[$eye.'_'.$f] ?? null) }}</td>@endforeach</tr>@endforeach
                                 </tbody></table>
                                 @if (! empty($item->prescription['pd']))<p class="mt-1">PD: {{ $item->prescription['pd'] }}</p>@endif
                                 @if (! empty($item->prescription['note']))<p class="mt-1">Note: {{ $item->prescription['note'] }}</p>@endif

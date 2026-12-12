@@ -44,6 +44,9 @@ class CartController extends Controller
             abort_unless($lens, 422, 'Invalid lens selected.');
             $lensId = $lens->id;
             $rx = array_filter($data['rx'] ?? [], fn ($v) => $v !== null && $v !== '');
+            foreach (['od_sph', 'od_cyl', 'od_add', 'os_sph', 'os_cyl', 'os_add'] as $k) {
+                if (isset($rx[$k])) $rx[$k] = rx_power($rx[$k]);
+            }
             if ($lens->requires_prescription && ! $rx && ! $request->hasFile('rx_file')) {
                 return $this->fail($request, 'Please enter your prescription or upload a photo of it.');
             }

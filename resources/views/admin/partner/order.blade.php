@@ -12,7 +12,7 @@
                     <p class="text-xs text-muted">SKU {{ $item->sku }} @if ($item->variant_name)· Colour: <strong class="text-ink">{{ $item->variant_name }}</strong>@endif</p>
                     @if ($item->lens_name)<p class="mt-1 text-xs"><strong>Lens:</strong> {{ $item->lens_name }}</p>@endif
                     @if ($item->prescription)
-                        <div class="mt-2 rounded-lg bg-paper p-2 text-xs">@foreach ($item->prescription as $k => $v)@if ($v !== null && $v !== '')<span class="mr-3"><strong>{{ strtoupper(str_replace('_', ' ', $k)) }}</strong> {{ is_array($v) ? implode(' / ', $v) : $v }}</span>@endif @endforeach</div>
+                        <div class="mt-2 rounded-lg bg-paper p-2 text-xs">@foreach ($item->prescription as $k => $v)@if ($v !== null && $v !== '')<span class="mr-3"><strong>{{ strtoupper(str_replace('_', ' ', $k)) }}</strong> {{ is_array($v) ? implode(' / ', $v) : (preg_match('/_(sph|cyl|add)$/', $k) ? rx_power($v) : $v) }}</span>@endif @endforeach</div>
                     @endif
                     <p class="mt-1">{{ $item->quantity }} × {{ money($item->unit_price) }} = <strong>{{ money($item->line_total) }}</strong></p>
                 </div>

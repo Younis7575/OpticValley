@@ -154,14 +154,29 @@
                             </div>
                             <div x-show="how === 'enter'">
                                 <div class="overflow-x-auto">
-                                    <table class="w-full min-w-[380px] text-center text-xs">
+                                    <table class="w-full min-w-[460px] text-center text-xs">
                                         <thead><tr class="text-muted"><th class="w-12"></th><th class="pb-2 font-semibold">SPH</th><th class="pb-2 font-semibold">CYL</th><th class="pb-2 font-semibold">AXIS</th><th class="pb-2 font-semibold">ADD</th></tr></thead>
                                         <tbody>
                                             @foreach (['od' => 'OD (R)', 'os' => 'OS (L)'] as $eye => $eyeLabel)
                                                 <tr>
                                                     <th class="pr-2 text-left font-semibold">{{ $eyeLabel }}</th>
                                                     @foreach (['sph', 'cyl', 'axis', 'add'] as $f)
-                                                        <td class="p-1"><input name="rx[{{ $eye }}_{{ $f }}]" maxlength="8" inputmode="decimal" placeholder="{{ $f === 'axis' ? '0–180' : '0.00' }}" class="field !rounded-lg !px-2 !py-2 text-center" :disabled="mode !== 'rx'"></td>
+                                                        <td class="p-1">
+                                                            @if ($f === 'axis')
+                                                                <input name="rx[{{ $eye }}_axis]" maxlength="3" inputmode="numeric" placeholder="0–180" class="field !rounded-lg !px-2 !py-2 text-center" :disabled="mode !== 'rx'">
+                                                            @else
+                                                                @php([$min, $max] = ['sph' => [-20, 20], 'cyl' => [-6, 6], 'add' => [0, 4]][$f])
+                                                                <div class="flex items-center rounded-lg border border-line bg-white" x-data="{ v: '', min: {{ $min }}, max: {{ $max }},
+                                                                    fmt(n) { return n === 0 ? '0.00' : (n > 0 ? '+' : '-') + Math.abs(n).toFixed(2) },
+                                                                    num() { const n = parseFloat(String(this.v).replace(',', '.')); return isNaN(n) ? null : n },
+                                                                    step(d) { const n = (this.num() ?? 0) + d; this.v = this.fmt(Math.min(this.max, Math.max(this.min, Math.round(n * 4) / 4))) },
+                                                                    tidy() { const n = this.num(); this.v = n === null ? '' : this.fmt(Math.min(this.max, Math.max(this.min, Math.round(n * 4) / 4))) } }">
+                                                                    <button type="button" @click="step(-0.25)" :disabled="mode !== 'rx'" class="grid size-8 shrink-0 place-items-center text-base font-bold text-muted hover:text-ink" aria-label="{{ strtoupper($f) }} minus 0.25">−</button>
+                                                                    <input name="rx[{{ $eye }}_{{ $f }}]" x-model="v" @blur="tidy()" maxlength="6" inputmode="decimal" placeholder="0.00" class="w-full min-w-0 border-0 bg-transparent px-0 py-2 text-center text-xs font-semibold focus:outline-none focus:ring-0" :disabled="mode !== 'rx'">
+                                                                    <button type="button" @click="step(0.25)" :disabled="mode !== 'rx'" class="grid size-8 shrink-0 place-items-center text-base font-bold text-muted hover:text-ink" aria-label="{{ strtoupper($f) }} plus 0.25">+</button>
+                                                                </div>
+                                                            @endif
+                                                        </td>
                                                     @endforeach
                                                 </tr>
                                             @endforeach
